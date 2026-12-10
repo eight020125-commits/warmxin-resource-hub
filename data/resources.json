@@ -1,21 +1,149 @@
 {
-  "updatedAt": "2026-12-10 18:40",
+  "updatedAt": "2026-12-10 19:26",
   "items": [
     {
-      "id": "WX-1001",
-      "title": "示例：产品海报图（可预览 / 可下载）",
+      "id": "WX-2001",
+      "title": "[产品ID图] 暖通4.3.45",
       "section": "暖通资料",
-      "category": "海报图",
+      "category": "产品ID图",
       "type": "file",
-      "url": "assets/warmxin-sample-poster.png",
-      "fileName": "warmxin-sample-poster.png",
+      "url": "assets/暖通资料/01 产品ID图/X7/暖通各型号外观/11&13kw/暖通4.3.45.png",
+      "fileName": "暖通4.3.45.png",
       "source": "",
       "level": "未分级",
       "date": "2026-12-10",
-      "description": "演示条目：图片存放在本仓库 assets/ 目录，访客可直接预览并下载。请替换为你自己的资料。",
-      "size": 11115,
-      "tags": ["示例", "图片"],
-      "demo": true
+      "description": "试点上架 · 原始目录：01 产品ID图/X7/暖通各型号外观/11&13kw。用于验证中文 / 空格 / 特殊字符路径的查询、预览与下载。本地资料，无外部来源链接。",
+      "size": 1318888,
+      "tags": [
+        "试点",
+        "产品ID图"
+      ]
+    },
+    {
+      "id": "WX-2002",
+      "title": "[场景图] 屏幕样式1 1@3x",
+      "section": "暖通资料",
+      "category": "场景图",
+      "type": "file",
+      "url": "assets/暖通资料/02 场景图/iGarden官网页/移动端/屏幕样式1 1@3x.png",
+      "fileName": "屏幕样式1 1@3x.png",
+      "source": "",
+      "level": "未分级",
+      "date": "2026-12-10",
+      "description": "试点上架 · 原始目录：02 场景图/iGarden官网页/移动端。用于验证中文 / 空格 / 特殊字符路径的查询、预览与下载。本地资料，无外部来源链接。",
+      "size": 695973,
+      "tags": [
+        "试点",
+        "场景图"
+      ]
+    },
+    {
+      "id": "WX-2003",
+      "title": "[海报图] 5",
+      "section": "暖通资料",
+      "category": "海报图",
+      "type": "file",
+      "url": "assets/暖通资料/03 海报图/室外机M+/社媒海报/5.jpg",
+      "fileName": "5.jpg",
+      "source": "",
+      "level": "未分级",
+      "date": "2026-12-10",
+      "description": "试点上架 · 原始目录：03 海报图/室外机M+/社媒海报。用于验证中文 / 空格 / 特殊字符路径的查询、预览与下载。本地资料，无外部来源链接。",
+      "size": 272177,
+      "tags": [
+        "试点",
+        "海报图"
+      ]
+    },
+    {
+      "id": "WX-2004",
+      "title": "[折页物料] 封面PET哑银 文字镂空",
+      "section": "暖通资料",
+      "category": "折页物料",
+      "type": "file",
+      "url": "assets/暖通资料/05 折页物料/26年下半年版本/20261120暖通大目录印刷文件/封面PET哑银 文字镂空.pdf",
+      "fileName": "封面PET哑银 文字镂空.pdf",
+      "source": "",
+      "level": "未分级",
+      "date": "2026-12-10",
+      "description": "试点上架 · 原始目录：05 折页物料/26年下半年版本/20261120暖通大目录印刷文件。用于验证中文 / 空格 / 特殊字符路径的查询、预览与下载。本地资料，无外部来源链接。",
+      "size": 787972,
+      "tags": [
+        "试点",
+        "折页物料"
+      ]
+    },
+    {
+      "id": "WX-2005",
+      "title": "[联动场景图] 互联场景图 (4)",
+      "section": "暖通资料",
+      "category": "联动场景图",
+      "type": "file",
+      "url": "assets/暖通资料/06 联动场景图/旧logo/互联场景图 (4).png",
+      "fileName": "互联场景图 (4).png",
+      "source": "",
+      "level": "未分级",
+      "date": "2026-12-10",
+      "description": "试点上架 · 原始目录：06 联动场景图/旧logo。用于验证中文 / 空格 / 特殊字符路径的查询、预览与下载。本地资料，无外部来源链接。",
+      "size": 295816,
+      "tags": [
+        "试点",
+        "联动场景图"
+      ]
+    },
+    {
+      "id": "WX-2006",
+      "title": "[卖点图] 2",
+      "section": "暖通资料",
+      "category": "卖点图",
+      "type": "file",
+      "url": "assets/暖通资料/10 卖点图/2.jpg",
+      "fileName": "2.jpg",
+      "source": "",
+      "level": "未分级",
+      "date": "2026-12-10",
+      "description": "试点上架 · 原始目录：10 卖点图。用于验证中文 / 空格 / 特殊字符路径的查询、预览与下载。本地资料，无外部来源链接。",
+      "size": 624893,
+      "tags": [
+        "试点",
+        "卖点图"
+      ]
+    },
+    {
+      "id": "WX-2007",
+      "title": "[客户返图] 4af763f0322ad85b8ce7284f36b3ec58",
+      "section": "暖通资料",
+      "category": "客户返图",
+      "type": "file",
+      "url": "assets/暖通资料/12 客户返图/092326/4af763f0322ad85b8ce7284f36b3ec58.jpg",
+      "fileName": "4af763f0322ad85b8ce7284f36b3ec58.jpg",
+      "source": "",
+      "level": "未分级",
+      "date": "2026-12-10",
+      "description": "试点上架 · 原始目录：12 客户返图/092326。用于验证中文 / 空格 / 特殊字符路径的查询、预览与下载。本地资料，无外部来源链接。",
+      "size": 324337,
+      "tags": [
+        "试点",
+        "客户返图"
+      ]
+    },
+    {
+      "id": "WX-2008",
+      "title": "[宣传视频] 电价",
+      "section": "暖通资料",
+      "category": "宣传视频",
+      "type": "video",
+      "url": "assets/暖通资料/04 视频/卖点视频片段/10801920竖版/电价.mp4",
+      "fileName": "电价.mp4",
+      "source": "",
+      "level": "未分级",
+      "date": "2026-12-10",
+      "description": "试点上架 · 原始目录：04 视频/卖点视频片段/10801920竖版。用于验证中文 / 空格 / 特殊字符路径的查询、预览与下载。本地资料，无外部来源链接。",
+      "size": 9044594,
+      "tags": [
+        "试点",
+        "宣传视频"
+      ]
     },
     {
       "id": "WX-1002",
@@ -30,23 +158,10 @@
       "date": "2026-12-10",
       "description": "演示条目：占用「市场研究 / 暖通」分类，展示文档类资料的下载。文件内容为平台使用说明，请替换为真实研究资料。",
       "size": 2179,
-      "tags": ["示例", "文档"],
-      "demo": true
-    },
-    {
-      "id": "WX-1003",
-      "title": "示例：公开外链视频（可内嵌播放）",
-      "section": "暖通资料",
-      "category": "宣传视频",
-      "type": "video",
-      "url": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
-      "fileName": "sample-video.mp4",
-      "source": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
-      "level": "未分级",
-      "date": "2026-12-10",
-      "description": "演示条目：使用 CC0 公开示例视频展示外链播放效果。请替换为你自己的视频链接，或把视频上传到本仓库 assets/ 目录。",
-      "size": 0,
-      "tags": ["示例", "视频", "外链"],
+      "tags": [
+        "示例",
+        "文档"
+      ],
       "demo": true
     },
     {
@@ -62,7 +177,10 @@
       "date": "2026-12-10",
       "description": "演示条目：与 WX-1001 共用同一张示例图，让「新能源资料」板块在替换前也有可预览、可下载的内容。请替换为你自己的新能源资料。",
       "size": 11115,
-      "tags": ["示例", "图片"],
+      "tags": [
+        "示例",
+        "图片"
+      ],
       "demo": true
     },
     {
@@ -78,7 +196,10 @@
       "date": "2026-12-10",
       "description": "演示条目：展示「缺文件」状态。上架资料时请务必填写文件地址，否则访客无法下载。",
       "size": 0,
-      "tags": ["示例", "占位"],
+      "tags": [
+        "示例",
+        "占位"
+      ],
       "demo": true
     }
   ]

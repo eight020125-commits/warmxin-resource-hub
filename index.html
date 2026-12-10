@@ -150,7 +150,7 @@ td input[type=checkbox]{width:16px;height:16px;accent-color:var(--navy)}
   <div class="top">
     <div class="brand"><div class="logo">暖</div><div><strong>暖新</strong><small>PUBLIC RESOURCE LIBRARY</small></div></div>
     <div class="topright">
-      <span class="version">V1.1 · GitHub 静态目录</span>
+      <span class="version">V1.2 · GitHub 静态目录</span>
       <span class="rolebadge" id="visitorBadge">访客 · 可查询下载</span>
       <button class="secondary" onclick="toggleAdmin()" id="adminBtn">⚙ 管理上架</button>
     </div>
@@ -189,13 +189,28 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function nowStr(){var d=new Date(),p=function(n){return String(n).padStart(2,'0')};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())}
 function todayStr(){return nowStr().slice(0,10)}
 function toast(m){var t=$('toast');if(!t)return;t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},3600)}
-function safeUrl(u){if(!u)return '';var s=String(u).trim();if(/^(javascript|data|vbscript|file):/i.test(s))return '';if(/^https?:\/\//i.test(s))return s;if(/^[\w.\-\/]+$/.test(s)&&!/:/.test(s))return s;return ''}
-function fileHref(u){var s=safeUrl(u);if(!s)return '';if(/^https?:/i.test(s))return s;return './'+s.replace(/^\.?\//,'')}
+function safeUrl(u){
+  if(!u)return '';
+  var s=String(u).trim();
+  if(!s||/[\u0000-\u001f\u007f]/.test(s))return '';
+  if(/^(javascript|data|vbscript|file|blob):/i.test(s))return '';
+  if(/^\/\//.test(s))return '';
+  if(/^https?:\/\//i.test(s))return s;
+  if(/^[a-z][a-z0-9+.\-]*:/i.test(s))return '';
+  if(/(^|\/)\.\.(\/|$)/.test(s))return '';
+  return s;
+}
+function encodePath(p){
+  return String(p).split('/').map(function(seg){
+    try{return encodeURIComponent(seg).replace(/[!'()*]/g,function(c){return '%'+c.charCodeAt(0).toString(16).toUpperCase()})}catch(e){return seg}
+  }).join('/');
+}
+function fileHref(u){var s=safeUrl(u);if(!s)return '';if(/^https?:\/\//i.test(s))return s;return './'+encodePath(s.replace(/^\.?\//,''))}
 function isVideo(r){return r.type==='video'||/\.(mp4|webm|ogg|mov|m4v)(\?|$)/i.test(r.url||'')}
 function iconFor(r){if(isVideo(r))return '▶';var u=String(r.url||'').toLowerCase();if(/\.(png|jpg|jpeg|gif|webp|svg)(\?|$)/.test(u))return '▣';if(/\.pdf(\?|$)/.test(u))return '▤';return r.type==='link'?'↗':'▤'}
 function byId(id){return S.items.find(function(r){return String(r.id)===String(id)})}
 function nextId(){return 'WX-'+Date.now().toString().slice(-8)}
-function safeName(n){return String(n||'file').replace(/[^\w.\-\u4e00-\u9fa5]/g,'_').slice(-80)}
+function safeName(n){return String(n||'file').replace(/[\\\/:*?"<>|\u0000-\u001f]/g,'_').slice(-80)}
 function pat(){try{return localStorage.getItem(PAT_KEY)||''}catch(e){return ''}}
 function setNotice(id,msg,ok){var e=$(id);if(e){e.textContent=msg||'';e.style.color=ok?'#24845d':'#a33b3b'}}
 function sizeText(n){if(!n&&n!==0)return '';return n>=1048576?(n/1048576).toFixed(2)+' MB':(n/1024).toFixed(1)+' KB'}
@@ -208,6 +223,17 @@ function gh(method,path,body,anon){
   var url=API+'/contents/'+encodeURI(path);
   if(method==='GET')url+='?ref='+encodeURIComponent(CFG.branch)+'&t='+Date.now();
   return fetch(url,{method:method,headers:h,body:body?JSON.stringify(body):undefined}).then(function(r){
+    return r.json().catch(function(){return {}}).then(function(j){
+      if(!r.ok)throw new Error(j.message||('HTTP '+r.status));
+      return j;
+    });
+  });
+}
+function ghTree(){
+  var h={'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+  var t=pat();if(t)h['Authorization']='Bearer '+t;
+  var url=API+'/git/trees/'+encodeURIComponent(CFG.branch)+'?recursive=1&t='+Date.now();
+  return fetch(url,{headers:h}).then(function(r){
     return r.json().catch(function(){return {}}).then(function(j){
       if(!r.ok)throw new Error(j.message||('HTTP '+r.status));
       return j;
@@ -312,7 +338,7 @@ function renderLibrary(){
   var videos=S.items.filter(isVideo).length;
   $('main').innerHTML=
     '<div class="page-head"><div><h1>'+esc(S.activeNav)+'</h1><div class="eyebrow">暖新 / PUBLIC RESOURCE LIBRARY</div></div></div>'+
-    '<div class="banner"><b>公开只读目录</b>　所有人无需账号即可搜索、预览、下载文件与视频；上架与删除需要该 GitHub 仓库的写权限，由 GitHub 服务端强制校验。<br>文件直接来自本仓库 '+esc(CFG.assetDir)+'/ 目录或公开外链，页面本身不存储文件。<br>搜索与筛选只在左侧当前板块内生效，跨板块查找请先切换导航。</div>'+
+    '<div class="banner"><b>公开只读目录</b>　所有人无需账号即可搜索、预览、下载文件与视频；上架与删除需要该 GitHub 仓库的写权限，由 GitHub 服务端强制校验。<br>文件直接来自本仓库 '+esc(CFG.assetDir)+'/ 目录（含子目录、中文路径）或公开外链，页面本身不存储文件。<br>搜索与筛选只在左侧当前板块内生效，跨板块查找请先切换导航。</div>'+
     (S.loadError?'<div class="banner warn"><b>清单读取失败：</b>'+esc(S.loadError)+'　<button class="secondary mini" onclick="loadData(false)">重试</button>　若是用本地文件方式打开，请改用 GitHub Pages 网址访问。</div>':'')+
     (S.items.some(function(r){return r.demo})?'<div class="banner warn"><b>当前含演示条目</b>　标记为「示例」的资料仅用于展示下载与播放效果，请在「管理上架」中替换为你自己的文件；暂未上传资料的分类点开显示为空属正常现象。</div>':'')+
     '<div class="stats"><div class="stat"><span>资料总数</span><b>'+S.items.length+'</b></div>'+
@@ -420,7 +446,7 @@ function renderAdd(){
     '<div><label class="field-label">板块</label><select class="field" id="aSection" onchange="onSectionChange()">'+SECTIONS.map(function(s){return '<option'+(s===S.activeNav?' selected':'')+'>'+esc(s)+'</option>'}).join('')+'</select></div>'+
     '<div><label class="field-label">分类</label><select class="field" id="aCat">'+catOptions(S.activeNav)+'</select></div>'+
     '<div><label class="field-label">类型</label><select class="field" id="aType"><option value="file">文件</option><option value="video">视频</option><option value="link">外链</option></select></div>'+
-    '<div class="full"><label class="field-label">文件地址（仓库相对路径或 https 外链）</label><input class="field" id="aUrl" placeholder="assets/xxx.mp4 或 https://…"></div>'+
+    '<div class="full"><label class="field-label">文件地址（仓库相对路径或 https 外链；支持中文与子目录）</label><input class="field" id="aUrl" placeholder="assets/暖通资料/宣传视频/xxx.mp4 或 https://…"></div>'+
     '<div class="full"><label class="field-label">或直传小文件（≤ 1 MB；选择后自动填入上方地址）</label><input class="field" type="file" id="aFile" onchange="onPickFile()"></div>'+
     '<div><label class="field-label">来源地址（可选）</label><input class="field" id="aSource" placeholder="https://…"></div>'+
     '<div><label class="field-label">来源等级（可选）</label><select class="field" id="aLevel"><option>未分级</option><option>P1 官方</option><option>P2 权威</option><option>P3 行业</option><option>P4 待核</option></select></div>'+
@@ -449,7 +475,7 @@ function submitAdd(){
   var step=f?uploadAsset(f):Promise.resolve(null);
   step.then(function(uploaded){
     var finalUrl=uploaded||url;
-    if(!safeUrl(finalUrl))throw new Error('文件地址不合法（只允许 http(s) 链接或仓库相对路径）');
+    if(!safeUrl(finalUrl))throw new Error('文件地址不合法（只允许 http(s) 链接或仓库相对路径，且不能含路径穿越）');
     var sec=$('aSection').value,cat=$('aCat').value;
     if(catsFor(sec).indexOf(cat)<0)throw new Error('分类不属于该板块，请重新选择');
     var r={id:nextId(),title:title,section:sec,category:cat,
@@ -462,18 +488,27 @@ function submitAdd(){
 }
 function renderScan(){
   $('adminBody').innerHTML='<div class="section-title">扫描仓库 '+esc(CFG.assetDir)+'/ 目录</div>'+
-    '<div class="hint">适合先在 GitHub 网页端拖拽上传文件/视频，再回到这里一键登记到清单。扫描读取公开仓库内容，不需要令牌（匿名接口有速率限制）。</div>'+
+    '<div class="hint">适合先在 GitHub 网页端拖拽上传文件/视频，再回到这里一键登记到清单。<b>支持任意层子目录与中文 / 空格 / 特殊字符文件名</b>；扫描读取公开仓库内容，不需要令牌（匿名接口有速率限制）。</div>'+
     '<div class="hint">登记归属板块：<b>'+esc(S.activeNav)+'</b>（可返回目录切换板块）；请在每行选择该板块下的分类后再「加入清单」。</div>'+
     '<div class="actions" style="margin:10px 0"><button onclick="scanAssets()" id="scanBtn">↻ 扫描仓库文件</button><a class="dlbtn secondary" href="'+UPLOAD_URL+'" target="_blank" rel="noopener">↗ 去 GitHub 上传文件</a></div>'+
     '<div id="scanNotice" class="hint"></div><div id="scanList"></div>';
   if(S.scan.length)drawScan();
 }
 function scanAssets(){
-  setNotice('scanNotice','正在读取仓库文件列表…',true);$('scanBtn').disabled=true;
-  gh('GET',CFG.assetDir,null,!pat()).then(function(j){
-    var arr=Array.isArray(j)?j:[];
-    S.scan=arr.filter(function(x){return x.type==='file'&&x.name!=='README.md'}).map(function(x){return {name:x.name,path:CFG.assetDir+'/'+x.name,size:x.size||0}});
-    setNotice('scanNotice','发现 '+S.scan.length+' 个文件',true);drawScan();
+  setNotice('scanNotice','正在递归读取仓库 '+CFG.assetDir+'/ 及所有子目录…',true);$('scanBtn').disabled=true;
+  ghTree().then(function(j){
+    var prefix=CFG.assetDir+'/';
+    var arr=(j.tree||[]).filter(function(x){
+      return x.type==='blob'&&x.path&&x.path.indexOf(prefix)===0;
+    });
+    S.scan=arr.map(function(x){
+      var rel=x.path.slice(prefix.length);
+      return {name:rel.split('/').pop(),rel:rel,path:x.path,size:x.size||0};
+    }).filter(function(f){
+      return !/^README\.md$/i.test(f.rel)&&!/^\./.test(f.rel)&&f.name.indexOf('.')!==0;
+    });
+    setNotice('scanNotice','发现 '+S.scan.length+' 个文件（含子目录）'+(j.truncated?' · 仓库文件过多，结果可能被截断，请分批登记':''),true);
+    drawScan();
   }).catch(function(e){setNotice('scanNotice','扫描失败：'+(e.message||'未知错误'),false)}).then(function(){var b=$('scanBtn');if(b)b.disabled=false});
 }
 function drawScan(){
@@ -482,7 +517,7 @@ function drawScan(){
     var used=!!known[f.path],cs=catsFor(S.activeNav);
     var vid=/\.(mp4|webm|ogg|mov|m4v)$/i.test(f.name);
     var def=vid&&cs.indexOf('宣传视频')>=0?'宣传视频':cs[0];
-    return '<div class="fileline"><span class="grow"><b>'+esc(f.name)+'</b> <span class="inline-note">'+esc(sizeText(f.size))+'</span></span>'+
+    return '<div class="fileline"><span class="grow"><b>'+esc(f.rel||f.name)+'</b> <span class="inline-note">'+esc(sizeText(f.size))+'</span></span>'+
       (used?'<span class="tag published">已登记</span>':'<span class="tag draft">未登记</span>')+
       (used?'':'<select class="field" id="scanCat'+i+'" style="width:auto;min-width:120px;flex:0 0 auto">'+cs.map(function(c){return '<option'+(c===def?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select><button class="secondary mini" onclick="addScanned('+i+')">加入清单</button>')+
       '<a class="dlbtn secondary" style="padding:6px 10px;font-size:11px" href="'+esc(fileHref(f.path))+'" target="_blank" rel="noopener">预览 / 下载</a></div>';
@@ -495,7 +530,7 @@ function addScanned(i){
   var sec=SECTIONS.indexOf(S.activeNav)>=0?S.activeNav:SECTIONS[0],cs=catsFor(sec);
   var sel=$('scanCat'+i),cat=sel?sel.value:'';
   if(cs.indexOf(cat)<0)cat=cs[0];
-  var r={id:nextId(),title:f.name.replace(/^\d+[a-z0-9]*_/,''),section:sec,category:cat,
+  var r={id:nextId(),title:f.name.replace(/\.[^.\/]+$/,'').replace(/^\d+[a-z0-9]*_/,''),section:sec,category:cat,
     type:vid?'video':'file',url:f.path,fileName:f.name,source:'',level:'未分级',date:todayStr(),description:'',size:f.size,tags:[]};
   var items=[r].concat(S.items);
   setNotice('scanNotice','正在写回清单…',true);
