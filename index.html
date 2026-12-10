@@ -150,7 +150,7 @@ td input[type=checkbox]{width:16px;height:16px;accent-color:var(--navy)}
   <div class="top">
     <div class="brand"><div class="logo">暖</div><div><strong>暖新</strong><small>PUBLIC RESOURCE LIBRARY</small></div></div>
     <div class="topright">
-      <span class="version">V1.0 · GitHub 静态目录</span>
+      <span class="version">V1.1 · GitHub 静态目录</span>
       <span class="rolebadge" id="visitorBadge">访客 · 可查询下载</span>
       <button class="secondary" onclick="toggleAdmin()" id="adminBtn">⚙ 管理上架</button>
     </div>
@@ -173,8 +173,14 @@ var CFG={owner:'eight020125-commits',repo:'warmxin-resource-hub',branch:'main',d
 var API='https://api.github.com/repos/'+CFG.owner+'/'+CFG.repo;
 var UPLOAD_URL='https://github.com/'+CFG.owner+'/'+CFG.repo+'/upload/'+CFG.branch+'/'+CFG.assetDir;
 var PAT_KEY='warmxin_hub_pat_v1';
-var SECTIONS=['全部资料','暖通资料','市场研究','产品视频','对外物料'];
-var S={items:[],updatedAt:'',loadError:'',activeNav:'全部资料',view:'library',adminTab:'connect',
+/* 一级板块：仅三个业务板块，不设「全部资料」入口 */
+var SECTIONS=['暖通资料','新能源资料','市场研究'];
+/* 板块 → 分类：资料类板块共用 8 类物料，市场研究按行业分 2 类 */
+var ASSET_CATS=['客户返图','卖点图','联动场景图','折页物料','宣传视频','海报图','场景图','产品ID图'];
+var RESEARCH_CATS=['暖通','新能源'];
+var CATS_BY_SECTION={'暖通资料':ASSET_CATS,'新能源资料':ASSET_CATS,'市场研究':RESEARCH_CATS};
+function catsFor(n){return CATS_BY_SECTION[n]||ASSET_CATS}
+var S={items:[],updatedAt:'',loadError:'',activeNav:'暖通资料',view:'library',adminTab:'connect',
         f:{q:'',cat:'全部',type:'全部',sort:'new'},scan:[],busy:false};
 
 /* ============ 工具 ============ */
@@ -241,7 +247,7 @@ function loadData(silent){
 }
 
 /* ============ 筛选 ============ */
-function scopeItems(){return S.items.filter(function(r){return S.activeNav==='全部资料'||r.section===S.activeNav})}
+function scopeItems(){return S.items.filter(function(r){return r.section===S.activeNav})}
 function filtered(){
   var list=scopeItems(),q=S.f.q.trim().toLowerCase();
   if(q)list=list.filter(function(r){return [r.id,r.title,r.category,r.section,r.description,r.fileName,(r.tags||[]).join(' ')].join(' ').toLowerCase().indexOf(q)>=0});
@@ -266,9 +272,9 @@ function setFilter(k,v){
     var n=$('searchBox');if(n){n.focus();if(pos!=null){try{n.setSelectionRange(pos,pos)}catch(e){}}}
   }else renderLibrary();
 }
-function pickCat(i){var cats=['全部'].concat(uniqueCats());S.f.cat=cats[i]||'全部';renderLibrary()}
+function pickCat(i){var cats=['全部'].concat(catsFor(S.activeNav));S.f.cat=cats[i]||'全部';renderLibrary()}
 function resetFilters(){S.f={q:'',cat:'全部',type:'全部',sort:'new'};renderLibrary()}
-function uniqueCats(){return Array.from(new Set(scopeItems().map(function(r){return r.category}).filter(Boolean)))}
+function uniqueCats(){return catsFor(S.activeNav)}
 function goNav(i){S.activeNav=SECTIONS[i];S.f.cat='全部';S.view='library';render()}
 function updateList(){
   var list=filtered(),box=$('resourceList');
@@ -279,11 +285,12 @@ function updateList(){
 
 /* ============ 列表渲染 ============ */
 function renderNav(){
+  var icons=['♨','☼','◎'];
   $('navList').innerHTML=SECTIONS.map(function(n,i){
-    var c=n==='全部资料'?S.items.length:S.items.filter(function(r){return r.section===n}).length;
-    return '<button class="nav '+((S.activeNav===n&&S.view==='library')?'active':'')+'" onclick="goNav('+i+')"><span class="ico">'+['▦','♨','☼','▶','◈'][i]+'</span>'+esc(n)+' <span class="inline-note">'+c+'</span></button>';
+    var c=S.items.filter(function(r){return r.section===n}).length;
+    return '<button class="nav '+((S.activeNav===n&&S.view==='library')?'active':'')+'" onclick="goNav('+i+')"><span class="ico">'+icons[i]+'</span>'+esc(n)+' <span class="inline-note">'+c+'</span></button>';
   }).join('');
-  $('sideCount').textContent='共 '+S.items.length+' 条资料'+(S.updatedAt?' · 更新于 '+S.updatedAt:'');
+  $('sideCount').textContent='共 '+S.items.length+' 条资料 · '+SECTIONS.length+' 个板块'+(S.updatedAt?' · 更新于 '+S.updatedAt:'');
 }
 function resourceRows(list){
   if(!list.length)return '<div class="empty">没有找到匹配资料。试试更换关键词或重置筛选。</div>';
@@ -300,14 +307,14 @@ function resourceRows(list){
   }).join('');
 }
 function renderLibrary(){
-  var list=filtered(),cats=['全部'].concat(uniqueCats());
+  var list=filtered(),cats=['全部'].concat(catsFor(S.activeNav));
   var downloads=S.items.filter(function(r){return !!fileHref(r.url)}).length;
   var videos=S.items.filter(isVideo).length;
   $('main').innerHTML=
     '<div class="page-head"><div><h1>'+esc(S.activeNav)+'</h1><div class="eyebrow">暖新 / PUBLIC RESOURCE LIBRARY</div></div></div>'+
-    '<div class="banner"><b>公开只读目录</b>　所有人无需账号即可搜索、预览、下载文件与视频；上架与删除需要该 GitHub 仓库的写权限，由 GitHub 服务端强制校验。<br>文件直接来自本仓库 '+esc(CFG.assetDir)+'/ 目录或公开外链，页面本身不存储文件。</div>'+
+    '<div class="banner"><b>公开只读目录</b>　所有人无需账号即可搜索、预览、下载文件与视频；上架与删除需要该 GitHub 仓库的写权限，由 GitHub 服务端强制校验。<br>文件直接来自本仓库 '+esc(CFG.assetDir)+'/ 目录或公开外链，页面本身不存储文件。<br>搜索与筛选只在左侧当前板块内生效，跨板块查找请先切换导航。</div>'+
     (S.loadError?'<div class="banner warn"><b>清单读取失败：</b>'+esc(S.loadError)+'　<button class="secondary mini" onclick="loadData(false)">重试</button>　若是用本地文件方式打开，请改用 GitHub Pages 网址访问。</div>':'')+
-    (S.items.some(function(r){return r.demo})?'<div class="banner warn"><b>当前含演示条目</b>　标记为「示例」的资料仅用于展示下载与播放效果，请在「管理上架」中替换为你自己的文件。</div>':'')+
+    (S.items.some(function(r){return r.demo})?'<div class="banner warn"><b>当前含演示条目</b>　标记为「示例」的资料仅用于展示下载与播放效果，请在「管理上架」中替换为你自己的文件；暂未上传资料的分类点开显示为空属正常现象。</div>':'')+
     '<div class="stats"><div class="stat"><span>资料总数</span><b>'+S.items.length+'</b></div>'+
     '<div class="stat"><span>可下载文件</span><b>'+downloads+'</b></div>'+
     '<div class="stat"><span>视频资料</span><b>'+videos+'</b></div>'+
@@ -316,7 +323,7 @@ function renderLibrary(){
     '<div class="chips">'+cats.map(function(c,i){return '<button class="chip '+(S.f.cat===c?'active':'')+'" onclick="pickCat('+i+')">'+esc(c==='全部'?'全部资料':c)+'</button>'}).join('')+'</div>'+
     '<div class="filterbar"><input class="field" id="searchBox" placeholder="搜索名称 / 编号 / 分类 / 说明…" value="'+esc(S.f.q)+'" oninput="setFilter(\'q\',this.value)">'+
     '<select class="field" onchange="setFilter(\'type\',this.value)">'+[['全部','全部类型'],['file','文件'],['video','视频'],['link','外链']].map(function(o){return '<option value="'+o[0]+'" '+(S.f.type===o[0]?'selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'+
-    '<select class="field" onchange="setFilter(\'cat\',this.value)"><option value="全部">全部分类</option>'+uniqueCats().map(function(c){return '<option value="'+esc(c)+'" '+(S.f.cat===c?'selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select>'+
+    '<select class="field" onchange="setFilter(\'cat\',this.value)"><option value="全部">全部分类</option>'+catsFor(S.activeNav).map(function(c){return '<option value="'+esc(c)+'" '+(S.f.cat===c?'selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select>'+
     '<select class="field" onchange="setFilter(\'sort\',this.value)">'+[['new','最新在前'],['old','最早在前'],['name','按名称']].map(function(o){return '<option value="'+o[0]+'" '+(S.f.sort===o[0]?'selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></div>'+
     '<div class="chips" style="margin-top:2px"><button class="chip" onclick="resetFilters()">重置筛选</button><button class="chip" onclick="loadData(false)">↻ 刷新清单</button></div>'+
     '<div class="hint">当前结果：<b id="hintResult">'+list.length+'</b> 项 · 清单更新时间：'+esc(S.updatedAt||'未知')+'</div>'+
@@ -410,8 +417,8 @@ function renderAdd(){
   $('adminBody').innerHTML='<div class="section-title">新增资料条目</div>'+
     '<div class="formgrid">'+
     '<div><label class="field-label">资料名称 *</label><input class="field" id="aTitle" placeholder="例如：X7 产品折页（中文/英文）"></div>'+
-    '<div><label class="field-label">板块</label><select class="field" id="aSection">'+SECTIONS.slice(1).map(function(s){return '<option>'+esc(s)+'</option>'}).join('')+'</select></div>'+
-    '<div><label class="field-label">分类</label><input class="field" id="aCat" placeholder="例如：折页物料 / 宣传视频"></div>'+
+    '<div><label class="field-label">板块</label><select class="field" id="aSection" onchange="onSectionChange()">'+SECTIONS.map(function(s){return '<option'+(s===S.activeNav?' selected':'')+'>'+esc(s)+'</option>'}).join('')+'</select></div>'+
+    '<div><label class="field-label">分类</label><select class="field" id="aCat">'+catOptions(S.activeNav)+'</select></div>'+
     '<div><label class="field-label">类型</label><select class="field" id="aType"><option value="file">文件</option><option value="video">视频</option><option value="link">外链</option></select></div>'+
     '<div class="full"><label class="field-label">文件地址（仓库相对路径或 https 外链）</label><input class="field" id="aUrl" placeholder="assets/xxx.mp4 或 https://…"></div>'+
     '<div class="full"><label class="field-label">或直传小文件（≤ 1 MB；选择后自动填入上方地址）</label><input class="field" type="file" id="aFile" onchange="onPickFile()"></div>'+
@@ -423,6 +430,8 @@ function renderAdd(){
     '</div><div class="actions" style="margin-top:12px"><button onclick="submitAdd()" id="addBtn">＋ 提交上架</button><button class="secondary" onclick="renderAdd()">清空表单</button></div>'+
     '<div id="addNotice" class="hint" style="margin-top:8px"></div>';
 }
+function catOptions(n){return catsFor(n).map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>'}).join('')}
+function onSectionChange(){var n=$('aSection').value,c=$('aCat');if(c)c.innerHTML=catOptions(n)}
 function onPickFile(){
   var f=$('aFile').files[0];if(!f)return;
   if(f.size>1024*1024){setNotice('addNotice','文件 '+sizeText(f.size)+' 超过 1 MB，接口不支持直传。请改用「仓库文件」页的 GitHub 网页上传入口，再把路径填入「文件地址」。',false);$('aFile').value='';return}
@@ -441,7 +450,9 @@ function submitAdd(){
   step.then(function(uploaded){
     var finalUrl=uploaded||url;
     if(!safeUrl(finalUrl))throw new Error('文件地址不合法（只允许 http(s) 链接或仓库相对路径）');
-    var r={id:nextId(),title:title,section:$('aSection').value,category:$('aCat').value.trim()||'未分类',
+    var sec=$('aSection').value,cat=$('aCat').value;
+    if(catsFor(sec).indexOf(cat)<0)throw new Error('分类不属于该板块，请重新选择');
+    var r={id:nextId(),title:title,section:sec,category:cat,
       type:$('aType').value,url:finalUrl,fileName:$('aFileName').value.trim()||finalUrl.split('/').pop(),
       source:$('aSource').value.trim(),level:$('aLevel').value,date:$('aDate').value||todayStr(),
       description:$('aDesc').value.trim(),size:f?f.size:0,tags:[]};
@@ -452,6 +463,7 @@ function submitAdd(){
 function renderScan(){
   $('adminBody').innerHTML='<div class="section-title">扫描仓库 '+esc(CFG.assetDir)+'/ 目录</div>'+
     '<div class="hint">适合先在 GitHub 网页端拖拽上传文件/视频，再回到这里一键登记到清单。扫描读取公开仓库内容，不需要令牌（匿名接口有速率限制）。</div>'+
+    '<div class="hint">登记归属板块：<b>'+esc(S.activeNav)+'</b>（可返回目录切换板块）；请在每行选择该板块下的分类后再「加入清单」。</div>'+
     '<div class="actions" style="margin:10px 0"><button onclick="scanAssets()" id="scanBtn">↻ 扫描仓库文件</button><a class="dlbtn secondary" href="'+UPLOAD_URL+'" target="_blank" rel="noopener">↗ 去 GitHub 上传文件</a></div>'+
     '<div id="scanNotice" class="hint"></div><div id="scanList"></div>';
   if(S.scan.length)drawScan();
@@ -467,10 +479,12 @@ function scanAssets(){
 function drawScan(){
   var known={};S.items.forEach(function(r){known[String(r.url).replace(/^\.?\//,'')]=true});
   $('scanList').innerHTML=S.scan.map(function(f,i){
-    var used=!!known[f.path];
+    var used=!!known[f.path],cs=catsFor(S.activeNav);
+    var vid=/\.(mp4|webm|ogg|mov|m4v)$/i.test(f.name);
+    var def=vid&&cs.indexOf('宣传视频')>=0?'宣传视频':cs[0];
     return '<div class="fileline"><span class="grow"><b>'+esc(f.name)+'</b> <span class="inline-note">'+esc(sizeText(f.size))+'</span></span>'+
       (used?'<span class="tag published">已登记</span>':'<span class="tag draft">未登记</span>')+
-      (used?'':'<button class="secondary mini" onclick="addScanned('+i+')">加入清单</button>')+
+      (used?'':'<select class="field" id="scanCat'+i+'" style="width:auto;min-width:120px;flex:0 0 auto">'+cs.map(function(c){return '<option'+(c===def?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select><button class="secondary mini" onclick="addScanned('+i+')">加入清单</button>')+
       '<a class="dlbtn secondary" style="padding:6px 10px;font-size:11px" href="'+esc(fileHref(f.path))+'" target="_blank" rel="noopener">预览 / 下载</a></div>';
   }).join('');
 }
@@ -478,11 +492,14 @@ function addScanned(i){
   var f=S.scan[i];if(!f)return;
   if(!pat()){setNotice('scanNotice','需要令牌才能写回清单；可到「清单管理」导出 JSON 手动提交。',false);return}
   var vid=/\.(mp4|webm|ogg|mov|m4v)$/i.test(f.name);
-  var r={id:nextId(),title:f.name.replace(/^\d+[a-z0-9]*_/,''),section:vid?'产品视频':'暖通资料',category:'未分类',
+  var sec=SECTIONS.indexOf(S.activeNav)>=0?S.activeNav:SECTIONS[0],cs=catsFor(sec);
+  var sel=$('scanCat'+i),cat=sel?sel.value:'';
+  if(cs.indexOf(cat)<0)cat=cs[0];
+  var r={id:nextId(),title:f.name.replace(/^\d+[a-z0-9]*_/,''),section:sec,category:cat,
     type:vid?'video':'file',url:f.path,fileName:f.name,source:'',level:'未分级',date:todayStr(),description:'',size:f.size,tags:[]};
   var items=[r].concat(S.items);
   setNotice('scanNotice','正在写回清单…',true);
-  commitData(items,'docs: 登记仓库文件 '+f.name).then(function(){S.items=items;setNotice('scanNotice','已登记 '+f.name+'，约 1–2 分钟后全网可见。',true);drawScan();renderNav()}).catch(function(e){setNotice('scanNotice','写回失败：'+(e.message||'未知错误'),false)});
+  commitData(items,'docs: 登记仓库文件 '+f.name).then(function(){S.items=items;setNotice('scanNotice','已登记 '+f.name+' 到「'+sec+' / '+cat+'」，约 1–2 分钟后全网可见。',true);drawScan();renderNav()}).catch(function(e){setNotice('scanNotice','写回失败：'+(e.message||'未知错误'),false)});
 }
 function renderData(){
   $('adminBody').innerHTML='<div class="section-title">清单导出与条目维护</div>'+
