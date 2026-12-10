@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>暖新资料台</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef2f7;color:#173f69;font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+button,input,select,textarea{font-family:inherit;font-size:14px}
+button{cursor:pointer}
+a{color:#1a5b96}
+.wrap{max-width:1240px;margin:0 auto;padding:18px}
+.top{display:flex;align-items:center;gap:14px;background:#0f2c4c;color:#fff;border-radius:12px;padding:14px 20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:600;letter-spacing:1px}
+.logo{width:34px;height:34px;border-radius:8px;background:#fff;color:#0f2c4c;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700}
+.top .sub{opacity:.72;font-size:12px;margin-left:4px}
+.topright{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.who{background:rgba(255,255,255,.12);border-radius:20px;padding:5px 13px;font-size:12px}
+.btn{border:0;border-radius:7px;background:#1a5b96;color:#fff;padding:9px 16px}
+.btn:hover{background:#124a7d}
+.btn.sec{background:#fff;color:#1a5b96;border:1px solid #c8d7e6}
+.btn.sec:hover{background:#f2f7fc}
+.btn.danger{background:#b3403a}
+.btn.mini{padding:5px 11px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.layout{display:grid;grid-template-columns:196px 1fr;gap:16px;margin-top:16px}
+.side{background:#fff;border:1px solid #dbe5ef;border-radius:12px;padding:12px;align-self:start}
+.side-label{font-size:11px;letter-spacing:1.4px;color:#7d94aa;margin:6px 8px 10px}
+.nav{list-style:none;margin:0;padding:0}
+.nav li{padding:9px 11px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;font-size:13px}
+.nav li:hover{background:#f2f7fc}
+.nav li.on{background:#e5f0fb;color:#124a7d;font-weight:600}
+.nav li span{color:#8aa0b5;font-size:12px}
+.side-foot{margin-top:14px;padding:10px;background:#f6f9fc;border-radius:8px;font-size:11px;color:#62809c;line-height:1.7}
+.main{min-width:0}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:22px;margin:0;color:#12365a}
+.eyebrow{font-size:11px;letter-spacing:1.5px;color:#8aa0b5;margin-top:3px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:14px}
+.stat{background:#fff;border:1px solid #dbe5ef;border-radius:11px;padding:13px 15px}
+.stat span{display:block;font-size:12px;color:#7d94aa}
+.stat b{display:block;font-size:25px;margin-top:3px;color:#12365a}
+.stat.warn b{color:#b8791f}
+.panel{background:#fff;border:1px solid #dbe5ef;border-radius:12px;padding:16px;margin-bottom:14px}
+.panel-title{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.panel-title h2{font-size:16px;margin:0;color:#12365a}
+.tag{font-size:11px;background:#eaf2fa;color:#3a6d9c;border-radius:5px;padding:2px 8px;white-space:nowrap}
+.hint{font-size:12px;color:#7d94aa;margin:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+.chip{border:1px solid #d5e1ed;background:#fff;color:#4a6b8a;border-radius:18px;padding:5px 13px;font-size:12px}
+.chip.active{background:#1a5b96;color:#fff;border-color:#1a5b96}
+.filterbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
+.field{width:100%;border:1px solid #d5e1ed;border-radius:7px;padding:9px 11px;background:#fff;color:#173f69;outline:none}
+.field:focus{border-color:#1a5b96}
+.empty{padding:36px;text-align:center;color:#8aa0b5;background:#f8fafc;border-radius:9px}
+.resource{display:flex;align-items:center;gap:11px;padding:11px 4px;border-bottom:1px solid #edf2f7;flex-wrap:wrap}
+.resource:last-child{border-bottom:0}
+.fileicon{width:34px;height:34px;border-radius:7px;background:#eaf2fa;color:#3a6d9c;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex:none}
+.resource-main{flex:1;min-width:170px}
+.resource-name{font-weight:600;color:#173f69}
+.meta{font-size:11px;color:#8aa0b5}
+.pill{font-size:11px;border-radius:5px;padding:2px 8px;white-space:nowrap}
+.p-on{background:#e4f4ea;color:#2a7a48}.p-wait{background:#fdf1dc;color:#a26a12}.p-off{background:#eceff3;color:#7a8794}.p-red{background:#fbe9e7;color:#a93a33}
+.date{font-size:11px;color:#8aa0b5;min-width:80px}
+.notice{background:#fff7e8;border:1px solid #f2ddb0;color:#8a6520;border-radius:8px;padding:10px 13px;font-size:12px;margin:10px 0}
+.notice.blue{background:#eef5fc;border-color:#cfe0f0;color:#3a6d9c}
+.modal{position:fixed;inset:0;background:rgba(10,30,52,.5);display:none;align-items:flex-start;justify-content:center;padding:34px 14px;overflow:auto;z-index:20}
+.modal.show{display:flex}
+.card{background:#fff;border-radius:13px;width:min(720px,100%);padding:20px 22px;box-shadow:0 14px 44px rgba(10,30,52,.22)}
+.card h2{margin:0 0 12px;font-size:18px;color:#12365a}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.lab{display:block;font-size:12px;color:#62809c;margin-bottom:4px}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:7px 10px;font-size:13px;margin:12px 0}
+.kv span{color:#8aa0b5}
+.kv div{word-break:break-all}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.media{background:#f7fafc;border:1px solid #e2ebf3;border-radius:9px;padding:12px;margin:12px 0}
+.media img,.media video{max-width:100%;max-height:330px;border-radius:6px;display:block}
+.media iframe{width:100%;height:330px;border:0;border-radius:6px;background:#fff}
+.media-label{font-size:11px;letter-spacing:1px;color:#8aa0b5;margin-bottom:8px}
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login{background:#fff;border:1px solid #dbe5ef;border-radius:14px;padding:28px;width:min(420px,100%)}
+.login h1{font-size:20px;margin:0 0 4px}
+.login .lead{font-size:12px;color:#8aa0b5;margin-bottom:20px}
+.login .field{margin-bottom:10px}
+.row{display:flex;gap:8px}
+.err{color:#a93a33;font-size:12px;min-height:18px;margin:6px 0}
+.divider{text-align:center;color:#a8b8c8;font-size:11px;margin:16px 0}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#12365a;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;display:none;z-index:40;max-width:90vw}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.filterbar{grid-template-columns:repeat(2,1fr)}.side{display:none}}
+@media(max-width:600px){.grid2,.filterbar{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="modal" id="modal"><div class="card" id="card"></div></div>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script>
+/* 开源展示版：resourceId / endpoint / publishableKey 已替换为占位符。
+   请填入你自己应用的配置后再运行；线上运行版的真实配置未包含在本仓库。 */
+const publicConfig = {
+  resourceId: 'YOUR_RESOURCE_ID',
+  endpoint: 'https://YOUR_APP_DOMAIN',
+  oauthRelayBaseUrl: 'https://www.workbuddy.cn/v2/as/genie-baas/oauth',
+  publishableKey: 'YOUR_PUBLISHABLE_KEY'
+};
+const SECTIONS = ['暖通资料','新能源资料','市场研究','其他'];
+const ASSETS = ['产品手册','折页物料','视频','竞品情报','市场数据','培训资料','其他'];
+const STATUS = [{id:'draft',name:'草稿'},{id:'review',name:'待审核'},{id:'published',name:'已发布'},{id:'archived',name:'已归档'},{id:'invalid',name:'来源失效'}];
+const LEVELS = ['P1 官方','P2 行业媒体','P3 转载','P4 待核'];
+const VIS = [{id:'internal',name:'内部可见'},{id:'restricted',name:'受限'},{id:'public',name:'对外可分享'}];
+let cloud=null, session=null, me=null, pendingOtp=null, editId=null, objectUrls=[];
+const S = {rows:[],section:'全部',cat:'全部',q:'',status:'全部',vis:'全部',sort:'updated',quick:''};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+function safeUrl(u){try{const x=new URL(String(u));return /^https?:$/.test(x.protocol)?x.href:''}catch(e){return ''}}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',3600)}
+function releaseUrls(){objectUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});objectUrls=[]}
+function closeModal(){releaseUrls();$('modal').classList.remove('show');editId=null}
+function statusName(id){return (STATUS.find(x=>x.id===id)||STATUS[0]).name}
+function visName(id){return (VIS.find(x=>x.id===id)||VIS[0]).name}
+function pill(st){const c=st==='published'?'p-on':st==='review'?'p-wait':st==='invalid'?'p-red':'p-off';return '<span class="pill '+c+'">'+esc(statusName(st))+'</span>'}
+function isVideo(r){return /\.(mp4|webm|ogg|mov)$/i.test(r.file_name||'')||/^video\//.test(r.file_type||'')||/\.(mp4|webm|ogg)(\?|$)/i.test(r.link_url||'')}
+function fmt(d){return d?String(d).replace('T',' ').slice(0,16):''}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+
+function renderFatal(msg){$('app').innerHTML='<div class="login-wrap"><div class="login"><h1>暖新资料台</h1><div class="lead">无法启动</div><div class="notice">'+esc(msg)+'</div><div class="hint">请检查网络后刷新；若持续失败，联系管理员确认云服务是否已开通。</div></div></div>'}
+function renderLogin(err){
+  releaseUrls();
+  $('app').innerHTML='<div class="login-wrap"><div class="login"><div class="brand" style="color:#12365a;font-size:18px"><span class="logo" style="background:#0f2c4c;color:#fff">暖</span>暖新资料台</div><h1 style="margin-top:20px">登录资料工作台</h1><div class="lead">登录后可按权限查询、预览和下载资料与视频。</div>'+
+  '<label class="lab">邮箱</label><input class="field" id="loginEmail" type="email" placeholder="name@company.com" autocomplete="email">'+
+  '<div class="row"><button class="btn sec" type="button" onclick="sendCode()">获取验证码</button><input class="field" id="loginCode" placeholder="输入邮箱验证码" inputmode="numeric" autocomplete="one-time-code"></div>'+
+  '<div class="err" id="loginErr">'+esc(err||'')+'</div>'+
+  '<button class="btn" style="width:100%" onclick="verifyCode()">登录 / 注册</button>'+
+  '<div class="divider">或</div>'+
+  '<button class="btn sec" style="width:100%" onclick="wbLogin()">使用 WorkBuddy 登录</button>'+
+  '<div class="notice blue" style="margin-top:18px">首次使用邮箱验证码即可自动创建账号。资料与文件仅对已登录成员开放；只读成员可查询和下载，但无法修改或删除他人上传的内容。</div>'+
+  '</div></div>';
+}
+function setLoginErr(m){const e=$('loginErr');if(e)e.textContent=m}
+
+async function boot(){
+  if(typeof WorkBuddyCloud==='undefined'||!WorkBuddyCloud.createWorkBuddyCloud){renderFatal('云端组件未能加载。请确认网络可访问 cdn.jsdelivr.net 后刷新页面。');return}
+  try{
+    cloud=WorkBuddyCloud.createWorkBuddyCloud({
+      endpoint:publicConfig.endpoint,
+      oauthRelayBaseUrl:publicConfig.oauthRelayBaseUrl,
+      publishableKey:publicConfig.publishableKey
+    });
+  }catch(e){renderFatal('云端服务初始化失败：'+(e.message||'未知错误'));return}
+  try{cloud.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT'){session=null;me=null;S.rows=[];renderLogin()}})}catch(e){}
+  await restoreAuth();
+}
+async function restoreAuth(){
+  let url;try{url=new URL(location.href)}catch(e){url=null}
+  if(url&&(url.searchParams.has('code')||url.searchParams.has('error'))){
+    const provider=url.searchParams.get('provider');
+    if(provider!=='workbuddy'&&provider!=='wechat'){renderLogin('授权回调缺少有效的登录方式，请重新登录。');return}
+    const h=provider==='workbuddy'?cloud.auth.handleWorkBuddyCallback:cloud.auth.handleWechatWebCallback;
+    if(typeof h!=='function'){renderLogin('当前登录组件不完整，请刷新后重试。');return}
+    let r;try{r=await h.call(cloud.auth)}catch(e){renderLogin(e.message||'登录校验失败');return}
+    if(r.error){renderLogin(r.error.message);return}
+    if(r.data){
+      ['code','state','provider'].forEach(k=>url.searchParams.delete(k));
+      try{history.replaceState(null,'',url.pathname+url.search+url.hash)}catch(e){}
+      await enterApp();return;
+    }
+  }
+  const {data:s,error}=await cloud.auth.getSession();
+  if(!error&&s){await enterApp()}else{renderLogin()}
+}
+async function sendCode(){
+  const email=($('loginEmail').value||'').trim();
+  if(!/^\S+@\S+\.\S+$/.test(email)){setLoginErr('请输入正确的邮箱地址');return}
+  setLoginErr('正在发送…');
+  let sent;try{sent=await cloud.auth.sendOtp({email})}catch(e){setLoginErr('发送失败：'+(e.message||'网络异常'));return}
+  if(sent.error){setLoginErr('发送失败：'+sent.error.message);return}
+  const d=sent.data||{};
+  pendingOtp={email:email,verificationId:d.verificationId,isExistingUser:d.isExistingUser};
+  setLoginErr('验证码已发送，请查收邮件后输入。');
+}
+async function verifyCode(){
+  const email=($('loginEmail').value||'').trim();
+  const token=($('loginCode').value||'').trim();
+  if(!pendingOtp||pendingOtp.email!==email){setLoginErr('请先为当前邮箱获取验证码');return}
+  if(!token){setLoginErr('请输入验证码');return}
+  setLoginErr('正在验证…');
+  let done;try{done=await cloud.auth.verifyOtp({email:pendingOtp.email,verificationId:pendingOtp.verificationId,isExistingUser:pendingOtp.isExistingUser,token:token})}catch(e){setLoginErr('验证失败：'+(e.message||'网络异常'));return}
+  if(done.error){setLoginErr('验证失败：'+done.error.message);return}
+  pendingOtp=null;await enterApp();
+}
+async function wbLogin(){
+  const back=new URL(location.href);back.pathname='/';
+  ['code','state','provider'].forEach(k=>back.searchParams.delete(k));
+  let r;try{r=await cloud.auth.signInWithOAuth({provider:'workbuddy',redirectTo:back.toString()})}catch(e){setLoginErr(e.message||'无法发起登录');return}
+  if(r.error){setLoginErr(r.error.message);return}
+  location.assign(r.data.url);
+}
+async function signOut(){try{await cloud.auth.signOut()}catch(e){}session=null;me=null;S.rows=[];renderLogin()}
+
+async function enterApp(){
+  const {data:s,error}=await cloud.auth.getSession();
+  if(error||!s){renderLogin('登录状态已失效，请重新登录。');return}
+  session=s;me=s.user||{};
+  renderShell();await loadRows();
+}
+function renderShell(){
+  $('app').innerHTML='<div class="wrap"><div class="top"><div class="brand"><span class="logo">暖</span>暖新<span class="sub">RESOURCE HUB</span></div>'+
+  '<div class="topright"><span class="who">'+esc(me.name||me.email||'已登录成员')+'</span>'+
+  '<button class="btn mini" onclick="openForm()">上传资料</button>'+
+  '<button class="btn mini sec" onclick="signOut()">退出登录</button></div></div>'+
+  '<div class="layout"><aside class="side"><div class="side-label">资料板块</div><ul class="nav" id="nav"></ul>'+
+  '<div class="side-foot">资料与文件存放在云端。所有登录成员可查询、预览和下载；只有资料上传者本人能修改或删除。</div></aside>'+
+  '<div class="main" id="main"></div></div></div>';
+  renderNav();
+}
+function renderNav(){
+  const items=['全部',...SECTIONS];
+  $('nav').innerHTML=items.map(x=>{const n=x==='全部'?S.rows.length:S.rows.filter(r=>r.section===x).length;return '<li class="'+(S.section===x?'on':'')+'" onclick="setSection(\''+x+'\')">'+esc(x==='全部'?'全部资料':x)+'<span>'+n+'</span></li>'}).join('');
+}
+function setSection(v){S.section=v;S.cat='全部';renderMain()}
+function setF(k,v){S[k]=v;if(k==='q'){renderListOnly();return}renderMain()}
+function setQuick(v){S.quick=S.quick===v?'':v;renderMain()}
+function resetF(){S.cat='全部';S.q='';S.status='全部';S.vis='全部';S.sort='updated';S.quick='';renderMain()}
+function filtered(){
+  let list=S.rows.filter(r=>(S.section==='全部'||r.section===S.section)&&(S.cat==='全部'||r.asset===S.cat));
+  if(S.status!=='全部')list=list.filter(r=>r.status===S.status);
+  if(S.vis!=='全部')list=list.filter(r=>r.visibility===S.vis);
+  const q=(S.q||'').toLowerCase().trim();
+  if(q)list=list.filter(r=>[r.title,r.model,r.asset,r.owner_name,r.description,r.source_url,r.link_url,r.file_name].join(' ').toLowerCase().includes(q));
+  if(S.quick==='due')list=list.filter(r=>r.review_due&&r.review_due<=addDays(7));
+  if(S.quick==='mine')list=list.filter(r=>r.owner_id===me.id);
+  if(S.quick==='video')list=list.filter(isVideo);
+  list.sort((a,b)=>S.sort==='name'?String(a.title||'').localeCompare(String(b.title||''),'zh'):S.sort==='due'?String(a.review_due||'9999').localeCompare(String(b.review_due||'9999')):String(b.updated_at||'').localeCompare(String(a.updated_at||'')));
+  return list;
+}
+function addDays(n){const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
+function renderMain(){
+  const list=filtered(),all=S.rows.filter(r=>S.section==='全部'||r.section===S.section);
+  const due=all.filter(r=>r.review_due&&r.review_due<=addDays(7)).length;
+  const vids=all.filter(isVideo).length;
+  const cats=[...new Set([...ASSETS,...all.map(r=>r.asset).filter(Boolean)])];
+  $('main').innerHTML='<div class="page-head"><div><h1>'+esc(S.section==='全部'?'全部资料':S.section)+'</h1><div class="eyebrow">暖新资料台 / RESOURCE MANAGEMENT</div></div></div>'+
+  '<div class="stats"><div class="stat"><span>本板块资料</span><b>'+all.length+'</b></div><div class="stat warn"><span>7 天内待复核</span><b>'+due+'</b></div><div class="stat"><span>检索结果</span><b id="statR">'+list.length+'</b></div><div class="stat"><span>含视频</span><b>'+vids+'</b></div></div>'+
+  '<section class="panel"><div class="panel-title"><h2>资料库</h2><span class="tag">RESOURCE LIBRARY</span></div>'+
+  '<div class="hint">资料与附件实时存于云端，你上传后其他成员刷新即可看到。</div>'+
+  '<div class="chips">'+['全部',...cats].map(c=>'<button class="chip '+(S.cat===c?'active':'')+'" onclick="setF(\'cat\',\''+esc(c)+'\')">'+esc(c==='全部'?'全部资料':c)+'</button>').join('')+'</div>'+
+  '<div class="filterbar"><input class="field" placeholder="搜索名称 / 型号 / 编号 / 来源..." value="'+esc(S.q)+'" oninput="setF(\'q\',this.value)">'+
+  '<select class="field" onchange="setF(\'status\',this.value)"><option value="全部">全部状态</option>'+STATUS.map(s=>'<option value="'+s.id+'" '+(S.status===s.id?'selected':'')+'>'+s.name+'</option>').join('')+'</select>'+
+  '<select class="field" onchange="setF(\'vis\',this.value)"><option value="全部">全部可见范围</option>'+VIS.map(v=>'<option value="'+v.id+'" '+(S.vis===v.id?'selected':'')+'>'+v.name+'</option>').join('')+'</select>'+
+  '<select class="field" onchange="setF(\'sort\',this.value)"><option value="updated" '+(S.sort==='updated'?'selected':'')+'>按更新时间</option><option value="due" '+(S.sort==='due'?'selected':'')+'>按复核到期</option><option value="name" '+(S.sort==='name'?'selected':'')+'>按名称</option></select></div>'+
+  '<div class="chips" style="margin-top:0">'+[['due','即将到期复核'],['mine','我上传的'],['video','仅看视频']].map(x=>'<button class="chip '+(S.quick===x[0]?'active':'')+'" onclick="setQuick(\''+x[0]+'\')">'+x[1]+'</button>').join('')+'<button class="chip" onclick="resetF()">重置筛选</button></div>'+
+  '<div class="hint">当前结果：<b id="hintR">'+list.length+'</b> 项</div>'+
+  '<div id="resList">'+rowsHtml(list)+'</div></section>'+
+  '<section class="panel"><div class="panel-title"><h2>最近更新</h2><span class="meta meta-label">RECENT UPDATES</span></div>'+recentHtml(all)+'</section>';
+  renderNav();
+}
+function renderListOnly(){const list=filtered();const box=$('resList');if(box)box.innerHTML=rowsHtml(list);const a=$('statR'),b=$('hintR');if(a)a.textContent=list.length;if(b)b.textContent=list.length}
+function rowsHtml(list){
+  if(!list.length)return '<div class="empty">没有找到匹配资料。可点击右上角「上传资料」新增。</div>';
+  return list.map(r=>'<div class="resource"><div class="fileicon">'+esc((r.asset||'其').slice(0,2))+'</div>'+
+  '<div class="resource-main"><div class="resource-name">'+esc(r.title)+'</div><div class="meta">#'+esc(r.id)+' · '+esc(r.model||'未填型号')+' · '+esc(r.owner_name||'云端成员')+' · '+esc(r.file_name||'仅链接')+'</div></div>'+
+  pill(r.status)+'<span class="tag">'+esc(r.asset||'其他')+'</span><span class="date">'+esc(fmt(r.updated_at))+'</span>'+
+  '<button class="btn sec mini" onclick="openDetail(\''+esc(r.id)+'\')">查看 / 下载</button></div>').join('');
+}
+function recentHtml(all){const list=[...all].sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||''))).slice(0,5);
+  if(!list.length)return '<div class="empty">暂无资料</div>';
+  return list.map(r=>'<div class="resource"><div class="fileicon">'+esc((r.asset||'其').slice(0,2))+'</div><div class="resource-main"><div class="resource-name">'+esc(r.title)+'</div><div class="meta">'+esc(r.asset||'其他')+' · '+esc(r.owner_name||'云端成员')+' · '+esc(fmt(r.updated_at))+'</div></div>'+pill(r.status)+'<button class="btn sec mini" onclick="openDetail(\''+esc(r.id)+'\')">查看</button></div>').join('')}
+
+async function loadRows(){
+  let r;try{r=await cloud.database.from('resources').select('*').order('updated_at',{ascending:false}).limit(500)}catch(e){toast('资料读取失败：'+(e.message||'网络异常'));renderMain();return}
+  if(r.error){toast('资料读取失败：'+r.error.message);renderMain();return}
+  S.rows=r.data||[];renderMain();
+}
+function byId(id){return S.rows.find(r=>String(r.id)===String(id))}
+function isMine(r){return r&&me&&String(r.owner_id)===String(me.id)}
+
+async function openDetail(id){
+  const r=byId(id);if(!r)return;
+  closeModal();editId=null;
+  $('modal').classList.add('show');
+  $('card').innerHTML='<h2>资料详情</h2><div style="font-size:17px;color:#12365a;font-weight:600">'+esc(r.title)+'</div>'+
+  '<div class="meta">'+esc(r.section||'')+' · '+esc(r.asset||'')+' · '+esc(r.model||'未填型号')+'</div>'+
+  '<div style="margin:10px 0">'+pill(r.status)+' <span class="tag">'+esc(visName(r.visibility))+'</span> <span class="tag">'+esc(r.level||'未分级')+'</span></div>'+
+  '<div class="kv"><span>资料编号</span><div>#'+esc(r.id)+'</div><span>上传者</span><div>'+esc(r.owner_name||'云端成员')+'</div>'+
+  '<span>采集日期</span><div>'+esc(r.collect_date||'未填')+'</div><span>复核到期</span><div>'+esc(r.review_due||'未设置')+'</div>'+
+  '<span>来源等级</span><div>'+esc(r.level||'未填')+'</div><span>来源地址</span><div>'+(safeUrl(r.source_url)?'<a href="'+esc(safeUrl(r.source_url))+'" target="_blank" rel="noopener">'+esc(r.source_url)+'</a>':'未填写')+'</div>'+
+  '<span>资料链接</span><div>'+(safeUrl(r.link_url)?'<a href="'+esc(safeUrl(r.link_url))+'" target="_blank" rel="noopener">'+esc(r.link_url)+'</a>':'未填写')+'</div>'+
+  '<span>创建 / 更新</span><div>'+esc(fmt(r.created_at))+' / '+esc(fmt(r.updated_at))+'</div></div>'+
+  (r.description?'<div class="notice blue">'+esc(r.description).replace(/\n/g,'<br>')+'</div>':'')+
+  '<div class="media"><div class="media-label">附件与视频预览</div><div id="mediaBox">正在读取附件…</div></div>'+
+  '<div class="actions">'+(r.file_path?'<button class="btn" id="dlBtn" onclick="downloadFile(\''+esc(r.id)+'\')">下载原文件</button>':'')+
+  (safeUrl(r.link_url)?'<button class="btn sec" onclick="window.open(\''+esc(safeUrl(r.link_url))+'\',\'_blank\',\'noopener\')">打开资料链接</button>':'')+
+  '<button class="btn sec" onclick="openForm(\''+esc(r.id)+'\')" '+(isMine(r)?'':'disabled title="仅上传者可编辑"')+'>编辑资料</button>'+
+  '<button class="btn danger" onclick="delRecord(\''+esc(r.id)+'\')" '+(isMine(r)?'':'disabled title="仅上传者可删除"')+'>删除</button>'+
+  '<button class="btn sec" onclick="closeModal()">关闭</button></div>'+
+  (isMine(r)?'':'<div class="hint">当前账号为只读权限：可查询、预览和下载，无法修改或删除他人上传的资料。</div>');
+  await fillMedia(r);
+}
+async function signedUrl(path){
+  try{
+    const r=await cloud.storage.createSignedUrl(path,600);
+    if(r.error)return {error:r.error.message};
+    const d=r.data;
+    const u=typeof d==='string'?d:(d&&(d.url||d.signedUrl||d.signed_url||d.downloadUrl));
+    return u?{url:u}:{error:'未取得有效的下载链接'};
+  }catch(e){return {error:e.message||'存储服务不可用'}}
+}
+async function fillMedia(r){
+  const box=$('mediaBox');if(!box)return;
+  if(r.file_path){
+    const s=await signedUrl(r.file_path);
+    if(s.error){box.innerHTML='<div class="hint">附件读取失败：'+esc(s.error)+'</div>';return}
+    const u=s.url,n=(r.file_name||'').toLowerCase(),t=(r.file_type||'').toLowerCase();
+    let h='';
+    if(/^image\//.test(t)||/\.(jpg|jpeg|png|gif|webp|svg)$/.test(n))h='<img src="'+esc(u)+'" alt="'+esc(r.file_name)+'">';
+    else if(/^video\//.test(t)||/\.(mp4|webm|ogg)$/.test(n))h='<video controls preload="metadata" src="'+esc(u)+'"></video>';
+    else if(t==='application/pdf'||/\.pdf$/.test(n))h='<iframe src="'+esc(u)+'" title="PDF 预览"></iframe>';
+    else h='<div class="hint">该格式不提供内嵌预览，请点击「下载原文件」。</div>';
+    box.innerHTML=h+'<div class="meta" style="margin-top:8px">'+esc(r.file_name||'附件')+(r.file_size?' · '+(r.file_size/1024/1024).toFixed(2)+' MB':'')+'</div>';
+  }else box.innerHTML='<div class="hint">无本地附件'+(safeUrl(r.link_url)?'，可使用下方「打开资料链接」':'')+'</div>';
+  if(safeUrl(r.link_url)&&/\.(mp4|webm|ogg)(\?|$)/i.test(r.link_url))box.innerHTML+='<div style="margin-top:12px"><div class="media-label">链接视频</div><video controls preload="metadata" src="'+esc(safeUrl(r.link_url))+'"></video></div>';
+}
+async function downloadFile(id){
+  const r=byId(id);if(!r||!r.file_path)return;
+  const s=await signedUrl(r.file_path);
+  if(s.error){toast('下载失败：'+s.error);return}
+  const a=document.createElement('a');a.href=s.url;a.download=r.file_name||'暖新资料';a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+}
+
+function openForm(id){
+  if(!session){toast('请先登录');return}
+  const r=id?byId(id):null;
+  if(id&&!isMine(r)){toast('只有上传者本人可以编辑该资料');return}
+  closeModal();editId=id||null;
+  $('modal').classList.add('show');
+  const v=k=>r&&r[k]!=null?esc(r[k]):'';
+  const opt=(arr,cur)=>arr.map(x=>{const val=typeof x==='string'?x:x.id,nam=typeof x==='string'?x:x.name;return '<option value="'+esc(val)+'" '+(String(cur||'')===String(val)?'selected':'')+'>'+esc(nam)+'</option>'}).join('');
+  $('card').innerHTML='<h2>'+(id?'编辑资料':'上传新资料')+'</h2>'+
+  '<div class="hint">带 * 为必填。设为「已发布」时需齐备来源地址、来源等级、采集日期。单个文件建议不超过 200MB。</div>'+
+  '<div class="grid2"><div><label class="lab">资料名称 *</label><input class="field" id="fTitle" value="'+v('title')+'"></div>'+
+  '<div><label class="lab">产品型号</label><input class="field" id="fModel" value="'+v('model')+'"></div>'+
+  '<div><label class="lab">所属板块</label><select class="field" id="fSection">'+opt(SECTIONS,r?r.section:SECTIONS[0])+'</select></div>'+
+  '<div><label class="lab">素材分类</label><select class="field" id="fAsset">'+opt(ASSETS,r?r.asset:ASSETS[0])+'</select></div>'+
+  '<div><label class="lab">状态</label><select class="field" id="fStatus">'+opt(STATUS,r?r.status:'draft')+'</select></div>'+
+  '<div><label class="lab">来源等级</label><select class="field" id="fLevel">'+opt(LEVELS,r?r.level:LEVELS[3])+'</select></div>'+
+  '<div><label class="lab">可见范围</label><select class="field" id="fVis">'+opt(VIS,r?r.visibility:'internal')+'</select></div>'+
+  '<div><label class="lab">采集日期</label><input class="field" id="fCollect" type="date" value="'+v('collect_date')+'"></div>'+
+  '<div><label class="lab">复核到期</label><input class="field" id="fDue" type="date" value="'+v('review_due')+'"></div>'+
+  '<div><label class="lab">来源地址</label><input class="field" id="fSource" placeholder="https://..." value="'+v('source_url')+'"></div></div>'+
+  '<div style="margin-top:11px"><label class="lab">资料链接（外链视频 / 网盘地址）</label><input class="field" id="fLink" placeholder="https://..." value="'+v('link_url')+'"></div>'+
+  '<div style="margin-top:11px"><label class="lab">资料说明</label><textarea class="field" id="fDesc" rows="3">'+v('description')+'</textarea></div>'+
+  '<div style="margin-top:11px"><label class="lab">'+(id?'替换附件（留空则保留原文件）':'上传文件 / 视频（PDF、图片、MP4 等）')+'</label><input class="field" id="fFile" type="file"></div>'+
+  (r&&r.file_path?'<div class="hint">当前附件：'+esc(r.file_name||'')+'</div>':'')+
+  '<div class="actions"><button class="btn" id="saveBtn" onclick="saveForm()">保存到云端</button><button class="btn sec" onclick="closeModal()">取消</button></div>'+
+  '<div class="err" id="formErr"></div>';
+}
+function fval(id){const e=$(id);return e?String(e.value||'').trim():''}
+function formErr(m){const e=$('formErr');if(e)e.textContent=m}
+function safeFileName(n){return String(n||'file').replace(/[\\\/\x00-\x1f]/g,'_').replace(/\.\./g,'.').replace(/^\.+/,'').slice(0,110)||'file'}
+async function saveForm(){
+  const title=fval('fTitle');
+  if(!title){formErr('请填写资料名称');return}
+  const status=fval('fStatus'),source=fval('fSource'),level=fval('fLevel'),collect=fval('fCollect');
+  if(status==='published'&&(!source||!level||!collect)){formErr('发布状态要求「来源地址」「来源等级」「采集日期」三项齐备，请补齐或改回草稿。');return}
+  const btn=$('saveBtn');if(btn){btn.disabled=true;btn.textContent='正在保存…'}
+  formErr('');
+  const fileEl=$('fFile');const file=fileEl&&fileEl.files?fileEl.files[0]:null;
+  let filePath=editId?(byId(editId)||{}).file_path:null;
+  let fileName=editId?(byId(editId)||{}).file_name:null;
+  let fileType=editId?(byId(editId)||{}).file_type:null;
+  let fileSize=editId?(byId(editId)||{}).file_size:null;
+  try{
+    if(file){
+      if(file.size>200*1024*1024){formErr('单个文件请勿超过 200MB');return}
+      const path=cloud.storage.sharedPath(me.id,Date.now()+'_'+safeFileName(file.name));
+      const up=await cloud.storage.upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
+      if(up.error){formErr('文件上传失败：'+up.error.message);return}
+      filePath=path;fileName=file.name;fileType=file.type||'';fileSize=file.size;
+    }
+    const payload={
+      title:title,section:fval('fSection'),asset:fval('fAsset'),model:fval('fModel'),
+      status:status,level:level,visibility:fval('fVis'),source_url:source,link_url:fval('fLink'),
+      description:fval('fDesc'),collect_date:collect,review_due:fval('fDue'),
+      file_path:filePath,file_name:fileName,file_type:fileType,file_size:fileSize,
+      updated_at:new Date().toISOString()
+    };
+    let res;
+    if(editId){
+      res=await cloud.database.from('resources').update(payload).eq('id',editId).select();
+    }else{
+      payload.owner_name=me.name||null;
+      res=await cloud.database.from('resources').insert(payload).select();
+    }
+    if(res.error){formErr('保存失败：'+res.error.message);return}
+    const affected=Array.isArray(res.data)?res.data:[];
+    if(!affected.length){formErr('保存未生效：你可能不是该资料的上传者，或资料已被删除。');return}
+    closeModal();toast(editId?'资料已更新':'资料已上传到云端');await loadRows();
+  }catch(e){formErr('保存失败：'+(e.message||'网络异常'))}
+  finally{if(btn){btn.disabled=false;btn.textContent='保存到云端'}}
+}
+async function delRecord(id){
+  const r=byId(id);if(!r)return;
+  if(!isMine(r)){toast('只有上传者本人可以删除');return}
+  if(!confirm('确定删除「'+r.title+'」？此操作不可撤销，云端附件也会一并移除。'))return;
+  try{
+    if(r.file_path){const rm=await cloud.storage.remove([r.file_path]);if(rm&&rm.error)toast('附件删除失败：'+rm.error.message+'（资料记录仍会继续删除）')}
+    const res=await cloud.database.from('resources').delete().eq('id',r.id).select();
+    if(res.error){toast('删除失败：'+res.error.message);return}
+    const removed=Array.isArray(res.data)?res.data:[];
+    if(!removed.length){toast('删除未生效：服务端拒绝了本次操作，你不是该资料的上传者。');return}
+    closeModal();toast('资料已删除');await loadRows();
+  }catch(e){toast('删除失败：'+(e.message||'网络异常'))}
+}
+boot();
+</script>
+</body>
+</html>
