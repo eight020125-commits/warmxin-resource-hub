@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>暖新资料管理工作台 v2</title>
+<style>
+:root{--navy:#123e70;--blue:#1d5b94;--pale:#eaf2fc;--bg:#f2f6fa;--line:#e2eaf1;--muted:#8294a7;--ink:#29465f;--green:#24845d;--shadow:0 8px 28px rgba(31,69,105,.07)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:14px/1.5 Inter,"Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:9px;padding:9px 13px;background:var(--navy);color:#fff;font-weight:600}
+button.secondary{background:#eef3f8;color:#45627d;border:1px solid var(--line)}
+button.ghost{background:transparent;color:var(--blue);padding:6px 8px}
+button.danger{background:#fbecec;color:#a33b3b;border:1px solid #f0d2d2}
+button.mini{padding:6px 9px;font-size:11px;font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+.app{max-width:1440px;margin:auto;padding:22px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:12px;background:var(--navy);display:grid;place-items:center;color:white;font-size:24px;font-weight:800}
+.brand strong{font-size:17px;letter-spacing:.7px;color:var(--navy)}
+.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:1px}
+.version{background:#e3eefb;color:#205889;border-radius:20px;padding:6px 12px;font-size:12px;font-weight:700}
+.topright{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.topright label{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.5px}
+.topright select{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 10px;color:var(--ink);font-size:12px;max-width:190px}
+.rolebadge{font-size:11px;background:var(--pale);color:var(--navy);border-radius:20px;padding:6px 11px;font-weight:700}
+.layout{display:grid;grid-template-columns:205px minmax(0,1fr);gap:18px}
+.sidebar,.panel,.stat{background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}
+.sidebar{padding:14px;height:max-content;position:sticky;top:16px}
+.side-label{font-size:10px;color:#9aa9b8;font-weight:800;letter-spacing:1.3px;margin:5px 9px 12px}
+.nav{width:100%;display:flex;align-items:center;gap:10px;background:#fff;color:#5e7185;text-align:left;margin:4px 0;padding:11px;border-radius:9px;font-weight:600}
+.nav.active{background:var(--pale);color:var(--navy)}
+.nav .ico{width:20px;text-align:center}
+.side-foot{border-top:1px solid var(--line);margin-top:14px;padding:14px 8px 4px;color:#9aa9b8;font-size:11px;line-height:1.7}
+.content{min-width:0}
+.page-head{display:flex;justify-content:space-between;align-items:end;margin:3px 0 17px;gap:12px;flex-wrap:wrap}
+.eyebrow{color:var(--muted);font-size:11px;letter-spacing:1px}
+.page-head h1{margin:0;color:#173f69;font-size:25px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:15px}
+.stat{padding:14px 16px}
+.stat span{color:var(--muted);font-size:12px}
+.stat b{display:block;color:var(--blue);font-size:27px;margin-top:3px}
+.stat.warn b{color:#b8791f}
+.panel{padding:19px;margin-bottom:15px}
+.panel-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:5px;flex-wrap:wrap}
+.panel-title h2{font-size:16px;margin:0;color:#244a70}
+.hint{font-size:12px;color:var(--muted);margin:3px 0 14px;line-height:1.7}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0}
+.chip{background:#f0f4f8;color:#536b82;padding:8px 12px;border-radius:8px;font-size:12px;font-weight:650}
+.chip.active{background:var(--navy);color:#fff}
+.toolbar{display:flex;gap:10px;align-items:center;margin:12px 0;flex-wrap:wrap}
+.toolbar input{flex:1;min-width:180px}
+.filterbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
+.field{width:100%;border:1px solid #dce5ed;background:#fff;border-radius:9px;padding:10px 11px;color:var(--ink);outline:none;font-size:13px}
+.field:focus{border-color:#78a3ca;box-shadow:0 0 0 3px #eaf2fc}
+.field-label{display:block;font-size:12px;font-weight:700;color:#60778d;margin:12px 0 6px}
+.resource{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #edf1f5;flex-wrap:wrap}
+.resource:last-child{border-bottom:0}
+.fileicon{width:38px;height:38px;background:#edf3fa;border-radius:9px;display:grid;place-items:center;font-size:18px;flex:none}
+.resource-main{flex:1;min-width:180px}
+.resource-name{font-weight:650;color:#29465f;overflow-wrap:anywhere}
+.meta{font-size:11px;color:#8a9bac}
+.tag{font-size:11px;color:#54718b;background:#f0f4f8;padding:4px 7px;border-radius:6px;white-space:nowrap}
+.date{font-size:11px;color:#9aa9b8;white-space:nowrap}
+.pill{font-size:11px;padding:4px 8px;border-radius:20px;font-weight:700;white-space:nowrap}
+.pill.draft{background:#eef1f5;color:#6b7c8c}
+.pill.review{background:#fff3dd;color:#9a6d17}
+.pill.published{background:#e4f4eb;color:#1f7a52}
+.pill.archived{background:#eceff3;color:#7d8894}
+.pill.expired{background:#fbe9e9;color:#a94141}
+.pill.restricted{background:#f3e9fb;color:#7a4b9e}
+.pill.external{background:#e5f0fb;color:#1d5b94}
+.empty{text-align:center;padding:35px;color:var(--muted)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;background:#f5f8fb;border-radius:10px;padding:5px;margin-bottom:15px}
+.tab{background:transparent;color:#63798e;padding:8px 11px;font-size:13px}
+.tab.active{background:#fff;color:var(--navy);box-shadow:0 1px 5px #dce5ed}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.formrow{margin-bottom:12px}
+.drop{border:1.5px dashed #91aec9;background:#f7fafe;border-radius:12px;padding:23px;text-align:center;cursor:pointer;display:block}
+.drop:hover{background:#eef5fc}
+.drop strong{display:block;color:#315f89;margin:7px}
+.drop small{color:var(--muted)}
+.drop input{display:none}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.notice{margin-top:12px;padding:10px 12px;border-radius:9px;background:#eaf6ef;color:#28734e;font-size:12px;line-height:1.6}
+.warnbox{background:#fff7e9;color:#8a6423;border:1px solid #f3dfb5;border-radius:10px;padding:12px 14px;font-size:12px;line-height:1.8;margin-bottom:14px}
+.hidden{display:none!important}
+.record{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #edf1f5;flex-wrap:wrap}
+.record:last-child{border:0}
+.record button{padding:6px 9px}
+.preview{border:1px solid var(--line);border-radius:11px;padding:14px;margin-top:13px;background:#fbfdff}
+.modal{position:fixed;inset:0;background:#102c4770;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}
+.modal.show{display:flex}
+.modalbox{background:#fff;border-radius:15px;padding:20px;max-width:760px;width:100%;max-height:88vh;overflow:auto}
+.modalhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.modalhead h3{margin:0;color:var(--navy);font-size:18px}
+.kv{display:grid;grid-template-columns:105px minmax(0,1fr);gap:7px 12px;font-size:13px;margin:12px 0}
+.kv span{color:var(--muted)}
+.kv div{overflow-wrap:anywhere}
+.media{margin:14px 0;border:1px solid var(--line);border-radius:11px;padding:12px;background:#fbfdff}
+.media video,.media img,.media iframe{display:block;max-width:100%;max-height:340px;width:100%;border-radius:8px;border:0;background:#102c47}
+.media-label{font-size:11px;color:var(--muted);margin-bottom:9px;font-weight:700;letter-spacing:.5px}
+.file-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.vlist{margin-top:10px}
+.vitem{border-left:2px solid #c9dcec;padding:6px 0 6px 12px;margin-bottom:9px;font-size:12px}
+.vitem b{color:var(--navy)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:9px 7px;border-bottom:1px solid #edf1f5;vertical-align:middle}
+th{color:var(--muted);font-weight:700;font-size:11px;letter-spacing:.4px}
+td input[type=checkbox]{width:16px;height:16px;accent-color:var(--navy)}
+.audit{max-height:300px;overflow:auto}
+.logitem{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #f0f3f6;font-size:12px;flex-wrap:wrap}
+.logitem time{color:#9aa9b8;white-space:nowrap;font-variant-numeric:tabular-nums}
+.logitem b{color:var(--navy)}
+.footer{text-align:center;color:#9aa9b8;font-size:10px;letter-spacing:1px;padding:10px}
+.section-title{font-size:13px;color:#315678;margin:22px 0 8px;font-weight:700}
+.inline-note{font-size:11px;color:var(--muted);margin-left:6px}
+@media(max-width:900px){.filterbar{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.app{padding:12px}.layout{grid-template-columns:1fr}.sidebar{position:static;display:flex;align-items:center;gap:4px;overflow:auto;padding:8px}.side-label,.side-foot{display:none}.nav{white-space:nowrap;width:auto;margin:0;padding:9px}.stat b{font-size:22px}.page-head h1{font-size:21px}.grid2{grid-template-columns:1fr}.date{display:none}.filterbar{grid-template-columns:1fr}.topright{width:100%}}
+</style></head>
+<body><div class="app">
+<header class="top">
+  <div class="brand"><div class="logo">暖</div><div><strong>暖新</strong><small id="brandSubtitle">RESOURCE MANAGEMENT HUB</small></div></div>
+  <div class="topright"><span class="version">V2.0 · 本地工作台</span><label for="whoSelect">当前身份</label><select id="whoSelect" onchange="setCurrentMember(this.value)"></select><span class="rolebadge" id="roleBadge"></span></div>
+</header>
+<div class="layout"><aside class="sidebar"><div class="side-label">NAVIGATION</div><div id="navList"></div><div class="side-foot">暖新 · 内部资料工作台<br>资料储存 · 更新 · 查询 · 权限<br><span id="sideCount"></span></div></aside><main class="content" id="main"></main></div>
+<div class="footer">暖新资料管理工作台 · 单文件本地网页 · 数据保存在当前浏览器</div>
+</div>
+<div class="modal" id="modal"><div class="modalbox"><div class="modalhead"><h3 id="modalTitle">资料详情</h3><button class="secondary" onclick="closeModal()">关闭</button></div><div id="modalBody"></div></div></div>
+<script>
+const SECTIONS=['暖通资料','新能源资料','市场研究'];
+const DEFAULT_CATS=['产品ID图','场景图','海报图','宣传视频','折页物料','联动场景图','卖点图','客户返图'];
+const RESEARCH_CATS=['暖通','新能源'];
+const STATUS=[{id:'draft',name:'草稿'},{id:'review',name:'待审核'},{id:'published',name:'已发布'},{id:'archived',name:'已归档'},{id:'expired',name:'来源失效'}];
+const LEVELS=['P1 官方','P2 行业媒体','P3 转载','P4 待核'];
+const VIS=[{id:'internal',name:'内部公开'},{id:'restricted',name:'受限'},{id:'external',name:'对外可分享'}];
+const PERMS=[{id:'view',name:'查看资料'},{id:'create',name:'新增资料'},{id:'edit',name:'编辑资料'},{id:'delete',name:'删除资料'},{id:'publish',name:'审核发布'},{id:'share',name:'对外分享'},{id:'manage',name:'成员与权限'}];
+const ROLES=[{id:'admin',name:'平台管理员',desc:'全部权限，可管理成员与权限矩阵'},{id:'reviewer',name:'审核员',desc:'可查看受限资料并审核发布'},{id:'editor',name:'内容编辑',desc:'可新增、编辑资料，不能删除或发布'},{id:'viewer',name:'只读成员',desc:'仅查看非受限资料'},{id:'guest',name:'外部访客',desc:'仅查看标记为对外可分享的资料'}];
+const DEFAULT_PERMS={admin:['view','create','edit','delete','publish','share','manage'],reviewer:['view','edit','publish','share'],editor:['view','create','edit','share'],viewer:['view'],guest:['view']};
+const SEED=[
+{name:'X7 Air-to-Water Heat Pump Product Brochure',section:'暖通资料',asset:'折页物料',model:'X7',owner:'GTM Marketing',date:'2026-12-08'},
+{name:'X7 30 dB(A) Quiet Operation Poster',section:'暖通资料',asset:'海报图',model:'X7',owner:'GTM Marketing',date:'2026-12-07'},
+{name:'R290 Heat Pump Promotional Video',section:'暖通资料',asset:'宣传视频',model:'R290 Series',owner:'Product Marketing',date:'2026-12-06'},
+{name:'X5 Product ID Image',section:'暖通资料',asset:'产品ID图',model:'X5',owner:'GTM Marketing',date:'2026-12-05'},
+{name:'European Residential Heating Scene',section:'暖通资料',asset:'场景图',model:'X7',owner:'GTM Marketing',date:'2026-12-04'},
+{name:'LYNC All-in-One Solar ESS Brochure',section:'新能源资料',asset:'折页物料',model:'LYNC ESS',owner:'GTM Marketing',date:'2026-12-08'},
+{name:'Solar Energy System Promotional Video',section:'新能源资料',asset:'宣传视频',model:'Solar ESS',owner:'Product Marketing',date:'2026-12-07'},
+{name:'ESS Product ID Image',section:'新能源资料',asset:'产品ID图',model:'LYNC ESS',owner:'GTM Marketing',date:'2026-12-06'},
+{name:'Residential Solar Storage Scene',section:'新能源资料',asset:'场景图',model:'Solar ESS',owner:'GTM Marketing',date:'2026-12-05'},
+{name:'European Heat Pump Market Overview 2026',section:'市场研究',asset:'暖通',model:'Market Research',owner:'Market Research',date:'2026-12-08'},
+{name:'European Residential Energy Storage Report',section:'市场研究',asset:'新能源',model:'Energy Storage',owner:'Market Research',date:'2026-12-06'}];
+const STORE_KEY='fairlandResourceHubV2';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>{let v=String(u||'').trim();return /^https?:\/\//i.test(v)?v:''};
+const nowStr=()=>{let d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())};
+const today=()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const addDays=(n)=>{let d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const uid=p=>p+Date.now().toString().slice(-7)+Math.random().toString(16).slice(2,5);
+const cleanName=s=>String(s||'').replace(/['"\\]/g,'').trim();
+const statusName=id=>(STATUS.find(s=>s.id===id)||STATUS[0]).name;
+const visName=id=>(VIS.find(v=>v.id===id)||VIS[0]).name;
+const roleName=id=>(ROLES.find(r=>r.id===id)||ROLES[3]).name;
+
+function seedRecords(){return SEED.map((r,i)=>({id:'FL-'+String(1001+i),name:r.name,section:r.section,asset:r.asset,model:r.model,owner:r.owner,date:r.date,collectDate:r.date,reviewDue:addDays(60+i),status:'published',level:r.section==='市场研究'?'P1 官方':'P2 行业媒体',source:'',link:'',vis:'internal',description:'',file:null,createdAt:r.date,updatedAt:r.date,createdBy:'系统示例',versions:[{v:'v1',at:r.date,by:'系统示例',note:'初始资料',snapshot:null}]}))}
+function seedMembers(){return [{id:'u1',name:'GTM 管理员',role:'admin'},{id:'u2',name:'Product Marketing',role:'reviewer'},{id:'u3',name:'GTM Marketing',role:'editor'},{id:'u4',name:'市场部同事',role:'viewer'},{id:'u5',name:'渠道伙伴',role:'guest'}]}
+function freshState(){return {settings:{title:'RESOURCE MANAGEMENT HUB',subtitle:'暖新内部资料工作台',library:'RESOURCE LIBRARY',desc:'选择分类或组合筛选条件，查找与管理资料'},nav:['暖通资料','新能源资料','市场研究','权限中心','管理设置'],cats:[...DEFAULT_CATS],research:[...RESEARCH_CATS],records:seedRecords(),members:seedMembers(),rolePerms:JSON.parse(JSON.stringify(DEFAULT_PERMS)),currentMember:'u1',audit:[{at:nowStr(),by:'系统',role:'',action:'初始化工作台',target:'11 条示例资料'}],filters:{cat:'全部',q:'',status:'全部',level:'全部',vis:'全部',sort:'updated',quick:''}}}
+let state=freshState();
+let activeNav='暖通资料',activeTab='资料导入',modalMode='detail',modalId=null,objectUrls=[];
+
+function load(){try{let s=JSON.parse(localStorage.getItem(STORE_KEY));if(s&&s.records){state={...freshState(),...s,settings:{...freshState().settings,...s.settings},rolePerms:{...DEFAULT_PERMS,...s.rolePerms},filters:{...freshState().filters,...s.filters}}}}catch(e){console.warn('本地数据读取失败，使用默认数据',e)}
+if(!state.members.some(m=>m.id===state.currentMember))state.currentMember=state.members[0]?.id||''}
+function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(state))}catch(e){alert('本地存储空间不足：资料记录未能保存。请在「数据备份」导出 JSON 后清理旧记录。')}}
+function me(){return state.members.find(m=>m.id===state.currentMember)||{id:'',name:'未选择身份',role:'guest'}}
+function can(p){return (state.rolePerms[me().role]||[]).includes(p)}
+function canSee(r){const role=me().role;if(role==='guest')return r.vis==='external';if(r.vis==='restricted')return ['admin','reviewer'].includes(role)||r.owner===me().name;return true}
+function log(action,target){state.audit.unshift({at:nowStr(),by:me().name,role:roleName(me().role),action,target:String(target||'').slice(0,80)});if(state.audit.length>300)state.audit.length=300;save()}
+
+const IDB_NAME='fairlandHubFiles',IDB_STORE='files';
+function idb(){return new Promise((res,rej)=>{let q;try{q=indexedDB.open(IDB_NAME,1)}catch(e){return rej(e)}q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains(IDB_STORE))q.result.createObjectStore(IDB_STORE)};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error||new Error('IndexedDB 打开失败'))})}
+async function putBlob(key,blob){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction(IDB_STORE,'readwrite');t.objectStore(IDB_STORE).put(blob,key);t.oncomplete=()=>res(true);t.onerror=()=>rej(t.error)})}
+async function getBlob(key){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction(IDB_STORE,'readonly');const q=t.objectStore(IDB_STORE).get(key);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})}
+async function delBlob(key){try{const db=await idb();const t=db.transaction(IDB_STORE,'readwrite');t.objectStore(IDB_STORE).delete(key)}catch(e){}}
+
+function iconFor(r){let n=((r.file&&r.file.name)||r.fileName||r.name||'').toLowerCase();if(r.asset==='宣传视频'||/\.(mp4|mov|webm|mkv|avi)$/.test(n)||/youtube|youtu\.be|vimeo|bilibili/.test((r.link||'').toLowerCase()))return '▶';if(/\.(jpg|jpeg|png|gif|webp|svg)$/.test(n))return '▧';if(/\.(xls|xlsx|csv)$/.test(n))return '▦';if(/\.pdf$/.test(n))return '▤';return '▤'}
+function isVideo(r){let n=((r.file&&r.file.name)||'').toLowerCase();if(r.file&&/^video\//.test(r.file.type||''))return true;if(/\.(mp4|webm|ogg)$/.test(n))return true;if(/\.(mp4|webm|ogg)(\?|$)/i.test(r.link||''))return true;return false}
+function statusPill(s){return '<span class="pill '+esc(s)+'">'+esc(statusName(s))+'</span>'}
+function visPill(v){return '<span class="tag">'+esc(visName(v))+'</span>'}
+function catsFor(sec){return sec==='市场研究'?state.research:state.cats}
+function byId(id){return state.records.find(r=>r.id===id)}
+function releaseUrls(){objectUrls.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});objectUrls=[]}
+
+function renderNav(){$('navList').innerHTML=state.nav.map((n,i)=>'<button class="nav '+(activeNav===n?'active':'')+'" onclick="goNav('+i+')"><span class="ico">'+['♨','☼','▥','◈','⚙'][i]+'</span>'+esc(n)+'</button>').join('');
+$('whoSelect').innerHTML=state.members.map(m=>'<option value="'+esc(m.id)+'" '+(m.id===state.currentMember?'selected':'')+'>'+esc(m.name)+' · '+esc(roleName(m.role))+'</option>').join('');
+$('roleBadge').textContent=roleName(me().role);
+$('brandSubtitle').textContent=state.settings.title;
+$('sideCount').textContent='资料 '+state.records.filter(canSee).length+' 条可见';}
+function goNav(i){activeNav=state.nav[i];state.filters.cat='全部';state.filters.quick='';render()}
+function setCurrentMember(id){state.currentMember=id;save();render()}
+
+function filtered(){let f=state.filters,q=(f.q||'').toLowerCase().trim();
+let list=state.records.filter(r=>r.section===activeNav&&canSee(r));
+if(f.cat!=='全部')list=list.filter(r=>r.asset===f.cat);
+if(f.status!=='全部')list=list.filter(r=>r.status===f.status);
+if(f.level!=='全部')list=list.filter(r=>r.level===f.level);
+if(f.vis!=='全部')list=list.filter(r=>r.vis===f.vis);
+if(q)list=list.filter(r=>[r.name,r.model,r.asset,r.id,r.owner,r.description,r.source,r.link].join(' ').toLowerCase().includes(q));
+if(f.quick==='due')list=list.filter(r=>r.reviewDue&&r.reviewDue<=addDays(7));
+if(f.quick==='mine')list=list.filter(r=>r.owner===me().name);
+if(f.quick==='video')list=list.filter(isVideo);
+let sort=f.sort;list.sort((a,b)=>{if(sort==='name')return String(a.name).localeCompare(String(b.name),'zh');if(sort==='due')return String(a.reviewDue||'9999').localeCompare(String(b.reviewDue||'9999'));if(sort==='created')return String(b.createdAt||'').localeCompare(String(a.createdAt||''));return String(b.updatedAt||'').localeCompare(String(a.updatedAt||''))});
+return list}
+function setFilter(k,v){state.filters[k]=v;if(k==='q'){let list=filtered(),box=$('resourceList');if(box)box.innerHTML=resourceRows(list);let a=$('statResult'),b=$('hintResult');if(a)a.textContent=list.length;if(b)b.textContent=list.length;return}renderLibrary()}
+function setQuick(v){state.filters.quick=state.filters.quick===v?'':v;renderLibrary()}
+function resetFilters(){state.filters={cat:'全部',q:'',status:'全部',level:'全部',vis:'全部',sort:'updated',quick:''};renderLibrary()}
+
+function render(){renderNav();if(activeNav==='管理设置')renderAdmin();else if(activeNav==='权限中心')renderPerms();else renderLibrary()}
+function renderLibrary(){let f=state.filters,all=state.records.filter(r=>r.section===activeNav&&canSee(r)),list=filtered(),cats=catsFor(activeNav);
+let due=all.filter(r=>r.reviewDue&&r.reviewDue<=addDays(7)).length;
+let vids=all.filter(isVideo).length;
+$('main').innerHTML='<div class="page-head"><div><h1>'+esc(activeNav)+'</h1><div class="eyebrow">'+esc(state.settings.title)+' / RESOURCE MANAGEMENT</div></div></div>'+
+'<div class="stats"><div class="stat"><span>本板块资料</span><b>'+all.length+'</b></div><div class="stat warn"><span>7 天内待复核</span><b>'+due+'</b></div><div class="stat"><span>检索结果</span><b id="statResult">'+list.length+'</b></div><div class="stat"><span>视频资料</span><b>'+vids+'</b></div></div>'+
+'<section class="panel"><div class="panel-title"><h2>'+esc(state.settings.library)+'</h2><span class="tag">资料分类</span></div><div class="hint">'+esc(state.settings.desc)+'</div>'+
+'<div class="chips">'+['全部',...cats].map(c=>'<button class="chip '+(f.cat===c?'active':'')+'" onclick="setFilter(\'cat\',\''+esc(c)+'\')">'+esc(c==='全部'?'全部资料':c)+'</button>').join('')+'</div>'+
+'<div class="filterbar"><input class="field" placeholder="搜索名称 / 型号 / 编号 / 来源..." value="'+esc(f.q)+'" oninput="setFilter(\'q\',this.value)">'+
+'<select class="field" onchange="setFilter(\'status\',this.value)"><option value="全部">全部状态</option>'+STATUS.map(s=>'<option value="'+s.id+'" '+(f.status===s.id?'selected':'')+'>'+s.name+'</option>').join('')+'</select>'+
+'<select class="field" onchange="setFilter(\'vis\',this.value)"><option value="全部">全部可见范围</option>'+VIS.map(v=>'<option value="'+v.id+'" '+(f.vis===v.id?'selected':'')+'>'+v.name+'</option>').join('')+'</select>'+
+'<select class="field" onchange="setFilter(\'sort\',this.value)"><option value="updated" '+(f.sort==='updated'?'selected':'')+'>按更新时间</option><option value="created" '+(f.sort==='created'?'selected':'')+'>按采集日期</option><option value="due" '+(f.sort==='due'?'selected':'')+'>按复核到期</option><option value="name" '+(f.sort==='name'?'selected':'')+'>按名称</option></select></div>'+
+'<div class="chips" style="margin-top:2px">'+[['due','即将到期复核'],['mine','我负责的'],['video','仅看视频']].map(x=>'<button class="chip '+(f.quick===x[0]?'active':'')+'" onclick="setQuick(\''+x[0]+'\')">'+x[1]+'</button>').join('')+'<button class="chip" onclick="resetFilters()">重置筛选</button></div>'+
+'<div class="hint">当前结果：<b id="hintResult">'+list.length+'</b> 项 · 身份：'+esc(me().name)+'（'+esc(roleName(me().role))+'）</div>'+
+'<div id="resourceList">'+resourceRows(list)+'</div></section>'+
+'<section class="panel"><div class="panel-title"><h2>最近更新</h2><span class="meta">RECENT UPDATES</span></div>'+recentRows(all)+'</section>'}
+function resourceRows(list){if(!list.length)return '<div class="empty">没有找到匹配资料'+(me().role==='guest'?'（外部访客仅可见「对外可分享」资料）':'')+'</div>';
+return list.map(r=>'<div class="resource"><div class="fileicon">'+iconFor(r)+'</div><div class="resource-main"><div class="resource-name">'+esc(r.name)+'</div><div class="meta">'+esc(r.id)+' · '+esc(r.model||'未填型号')+' · '+esc(r.owner||'未填负责人')+' · '+esc((r.file&&r.file.name)||'仅链接/无附件')+'</div></div>'+statusPill(r.status)+visPill(r.vis)+'<span class="tag">'+esc(r.asset)+'</span><span class="date">'+esc(r.updatedAt||r.date||'')+'</span><button class="secondary mini" onclick="openDetail(\''+esc(r.id)+'\')">查看 / 编辑</button></div>').join('')}
+function recentRows(all){let list=[...all].sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||''))).slice(0,5);if(!list.length)return '<div class="empty">暂无资料</div>';
+return list.map(r=>'<div class="resource"><div class="fileicon">'+iconFor(r)+'</div><div class="resource-main"><div class="resource-name">'+esc(r.name)+'</div><div class="meta">'+esc(r.asset)+' · 版本 '+esc(currentVersion(r))+' · '+esc(r.updatedAt||'')+'</div></div>'+statusPill(r.status)+'<button class="secondary mini" onclick="openDetail(\''+esc(r.id)+'\')">查看</button></div>').join('')}
+function currentVersion(r){return (r.versions&&r.versions.length)?r.versions[r.versions.length-1].v:'v1'}
+
+function closeModal(){releaseUrls();$('modal').classList.remove('show');modalMode='detail';modalId=null}
+function openDetail(id){let r=byId(id);if(!r||!canSee(r))return;closeModal();modalMode='detail';modalId=id;$('modal').classList.add('show');$('modalTitle').textContent='资料详情';
+$('modalBody').innerHTML='<h3 style="margin:6px 0 2px;color:#173f69">'+esc(r.name)+'</h3><div class="meta">'+esc(r.section)+' · '+esc(r.asset)+' · '+esc(r.model||'未填型号')+'</div>'+
+'<div style="margin:10px 0">'+statusPill(r.status)+' '+visPill(r.vis)+' <span class="tag">'+esc(r.level||'未分级')+'</span> <span class="tag">'+esc(currentVersion(r))+'</span></div>'+
+'<div class="kv"><span>资料编号</span><div>'+esc(r.id)+'</div><span>负责人</span><div>'+esc(r.owner||'未填')+'</div><span>采集日期</span><div>'+esc(r.collectDate||r.date||'未填')+'</div><span>复核到期</span><div>'+esc(r.reviewDue||'未设置')+(r.reviewDue&&r.reviewDue<=today()?' <b style="color:#b8791f">· 已到期</b>':'')+'</div><span>来源等级</span><div>'+esc(r.level||'未填')+'</div><span>来源地址</span><div>'+(safeUrl(r.source)?'<a href="'+esc(safeUrl(r.source))+'" target="_blank" rel="noopener">'+esc(r.source)+'</a>':'未填写')+'</div><span>资料链接</span><div>'+(safeUrl(r.link)?'<a href="'+esc(safeUrl(r.link))+'" target="_blank" rel="noopener">'+esc(r.link)+'</a>':'未填写')+'</div><span>创建 / 更新</span><div>'+esc(r.createdAt||'')+' / '+esc(r.updatedAt||'')+'</div></div>'+
+(r.description?'<div class="notice" style="background:#f5f8fb;color:#45627d">'+esc(r.description).replace(/\n/g,'<br>')+'</div>':'')+
+'<div class="media" id="mediaBox"><div class="media-label">附件与视频预览</div><div id="mediaInner">正在读取…</div></div>'+
+'<div class="file-actions"><button onclick="openEdit(\''+esc(r.id)+'\')" '+(can('edit')?'':'disabled')+'>编辑资料</button><button class="secondary" onclick="openVersions(\''+esc(r.id)+'\')">版本历史 ('+((r.versions||[]).length)+')</button>'+((r.file&&r.file.key)?'<button class="secondary" onclick="downloadFile(\''+esc(r.id)+'\')">下载原文件</button>':'')+(safeUrl(r.link)?'<button class="secondary" onclick="window.open(\''+esc(safeUrl(r.link))+'\',\'_blank\',\'noopener\')">打开资料链接</button>':'')+'<button class="danger" onclick="delRecord(\''+esc(r.id)+'\')" '+(can('delete')?'':'disabled')+'>删除</button></div>'+
+(!can('edit')?'<div class="hint">当前身份为「'+esc(roleName(me().role))+'」，无编辑权限。可在顶部切换身份，或到「权限中心」调整角色权限。</div>':'');
+fillMedia(r)}
+async function fillMedia(r){let box=$('mediaInner');if(!box)return;let parts=[];
+if(r.file&&r.file.key){try{let blob=await getBlob(r.file.key);if(!blob){parts.push('<div class="hint">附件数据已丢失（可能被浏览器清理）。可重新上传或改用资料链接。</div>')}else{let url=URL.createObjectURL(blob);objectUrls.push(url);let t=(r.file.type||'').toLowerCase(),n=(r.file.name||'').toLowerCase();
+if(t.startsWith('image/')||/\.(jpg|jpeg|png|gif|webp|svg)$/.test(n))parts.push('<img src="'+url+'" alt="'+esc(r.file.name)+'">');
+else if(t.startsWith('video/')||/\.(mp4|webm|ogg)$/.test(n))parts.push('<video controls preload="metadata" src="'+url+'"></video>');
+else if(t==='application/pdf'||/\.pdf$/.test(n))parts.push('<iframe src="'+url+'" title="PDF 预览" style="height:340px"></iframe>');
+else parts.push('<div class="hint">该格式不提供内嵌预览，可点击「下载原文件」打开。</div>');
+parts.push('<div class="meta" style="margin-top:8px">'+esc(r.file.name)+' · '+(r.file.size?(r.file.size/1024/1024).toFixed(2)+' MB':'')+'</div>');}}catch(e){parts.push('<div class="hint">当前浏览器环境无法读取本地附件：'+esc(e.message||'存储不可用')+'。可改用「资料链接」或换 Chrome / Edge 打开本文件。</div>')}}
+else parts.push('<div class="hint">无本地附件</div>');
+if(safeUrl(r.link)){let u=safeUrl(r.link);if(/\.(mp4|webm|ogg)(\?|$)/i.test(u))parts.push('<div style="margin-top:12px"><div class="media-label">链接视频</div><video controls preload="metadata" src="'+esc(u)+'"></video></div>');else parts.push('<div class="hint" style="margin-top:10px">外链：'+esc(u)+'（点击弹窗底部「打开资料链接」访问）</div>')}
+box.innerHTML=parts.join('')}
+async function downloadFile(id){let r=byId(id);if(!r||!r.file)return;try{let b=await getBlob(r.file.key);if(!b){alert('附件数据已丢失');return}let u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=r.file.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)}catch(e){alert('无法读取附件：'+(e.message||'存储不可用'))}}
+
+function fieldRow(label,id,value,type){return '<div><label class="field-label">'+label+'</label><input class="field" id="'+id+'" type="'+(type||'text')+'" value="'+esc(value||'')+'"></div>'}
+function selectRow(label,id,options,cur){return '<div><label class="field-label">'+label+'</label><select class="field" id="'+id+'">'+options.map(o=>{let v=typeof o==='string'?o:o.id,n=typeof o==='string'?o:o.name;return '<option value="'+esc(v)+'" '+(String(cur)===String(v)?'selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></div>'}
+function openEdit(id){let r=byId(id);if(!r||!can('edit'))return;releaseUrls();modalMode='edit';modalId=id;$('modalTitle').textContent='编辑资料';
+$('modalBody').innerHTML='<div class="hint">保存后会自动生成一条版本记录，旧内容可在「版本历史」中回滚。</div>'+
+'<div class="grid2">'+fieldRow('资料名称 *','eName',r.name)+fieldRow('产品型号 / 关键词','eModel',r.model)+'</div>'+
+'<div class="grid2">'+selectRow('所属板块','eSection',SECTIONS,r.section)+selectRow('素材分类','eAsset',[...state.cats,...state.research],r.asset)+'</div>'+
+'<div class="grid2">'+selectRow('状态','eStatus',STATUS,r.status)+selectRow('来源等级','eLevel',LEVELS,r.level)+'</div>'+
+'<div class="grid2">'+selectRow('可见范围','eVis',VIS,r.vis)+fieldRow('负责人','eOwner',r.owner)+'</div>'+
+'<div class="grid2">'+fieldRow('采集日期','eCollect',r.collectDate||r.date,'date')+fieldRow('复核到期日','eDue',r.reviewDue,'date')+'</div>'+
+fieldRow('来源地址（原始出处 URL）','eSource',r.source)+fieldRow('资料 / 视频链接（URL）','eLink',r.link)+
+'<label class="field-label">资料说明</label><textarea class="field" id="eDesc" rows="3">'+esc(r.description||'')+'</textarea>'+
+'<label class="field-label">替换附件（可选，留空则保留原文件）</label><label class="drop" for="eFile"><div style="font-size:26px">☁</div><strong>点击选择或拖入文件</strong><small>PDF / 图片 / MP4 视频 / Office 文档</small><input type="file" id="eFile"></label><div class="hint" id="eFileName">当前附件：'+esc((r.file&&r.file.name)||'无')+'</div>'+
+'<div class="actions"><button onclick="saveEdit(\''+esc(r.id)+'\')">保存并生成版本</button><button class="secondary" onclick="openDetail(\''+esc(r.id)+'\')">取消</button></div><div id="eNotice"></div>';
+$('modal').classList.add('show')}
+function snapshot(r){return {name:r.name,model:r.model,section:r.section,asset:r.asset,status:r.status,level:r.level,vis:r.vis,owner:r.owner,collectDate:r.collectDate,reviewDue:r.reviewDue,source:r.source,link:r.link,description:r.description,file:r.file?{...r.file}:null}}
+async function saveEdit(id){let r=byId(id);if(!r||!can('edit'))return;let name=$('eName').value.trim();if(!name){alert('资料名称不能为空');return}
+let next=snapshot(r);
+next.name=name;next.model=$('eModel').value;next.section=$('eSection').value;next.asset=$('eAsset').value;next.status=$('eStatus').value;next.level=$('eLevel').value;next.vis=$('eVis').value;next.owner=$('eOwner').value;next.collectDate=$('eCollect').value;next.reviewDue=$('eDue').value;next.source=$('eSource').value.trim();next.link=$('eLink').value.trim();next.description=$('eDesc').value;
+if(next.status==='published'&&(!next.source||!next.level||!next.collectDate)){alert('发布状态要求「来源地址」「来源等级」「采集日期」三项齐备。请补齐或改回草稿/待审核。');return}
+let f=$('eFile').files[0];if(f){try{let key=uid('f_');await putBlob(key,f);if(r.file&&r.file.key)await delBlob(r.file.key);next.file={name:f.name,type:f.type,size:f.size,key}}catch(e){alert('附件保存失败：'+(e.message||'浏览器存储不可用')+'。资料其余字段仍可保存，或改用「资料链接」。');next.file=r.file}}
+Object.assign(r,next);r.date=r.collectDate;r.updatedAt=nowStr();r.versions=r.versions||[];r.versions.push({v:'v'+(r.versions.length+1),at:r.updatedAt,by:me().name,note:'编辑更新',snapshot:next});save();log('编辑资料',r.name);openDetail(id);render()}
+function openVersions(id){let r=byId(id);if(!r)return;releaseUrls();modalMode='versions';modalId=id;$('modalTitle').textContent='版本历史';
+let vs=[...(r.versions||[])].reverse();
+$('modalBody').innerHTML='<div class="hint">共 '+vs.length+' 个版本。回滚会把该版本的字段内容写回资料，并新增一条版本记录，不删除历史。</div>'+
+'<div class="vlist">'+vs.map((v,i)=>{let real=(r.versions||[]).length-1-i;return '<div class="vitem"><b>'+esc(v.v)+'</b> · '+esc(v.at)+' · '+esc(v.by)+' · '+esc(v.note)+'<div class="meta">'+esc(v.snapshot?v.snapshot.name:(v.snapshot===null?'初始版本':''))+'</div>'+(v.snapshot?'<button class="secondary mini" style="margin-top:6px" onclick="restoreVersion(\''+esc(r.id)+'\','+real+')" '+(can('edit')?'':'disabled')+'>回滚到此版本</button>':'')+'</div>'}).join('')+'</div>'+
+'<div class="actions"><button class="secondary" onclick="openDetail(\''+esc(r.id)+'\')">返回详情</button></div><div id="vNotice"></div>';$('modal').classList.add('show')}
+function restoreVersion(id,i){let r=byId(id);if(!r||!can('edit'))return;let v=(r.versions||[])[i];if(!v||!v.snapshot)return;if(!confirm('确定把资料回滚到 '+v.v+'？当前内容会保留在历史中，并新增一条回滚版本。'))return;
+Object.assign(r,v.snapshot);r.file=v.snapshot.file?{...v.snapshot.file}:null;r.date=r.collectDate;r.updatedAt=nowStr();r.versions.push({v:'v'+(r.versions.length+1),at:r.updatedAt,by:me().name,note:'回滚自 '+v.v,snapshot:v.snapshot});save();log('回滚版本',r.name+' → '+v.v);openDetail(id);render()}
+function delRecord(id){let r=byId(id);if(!r||!can('delete'))return;if(!confirm('确定删除「'+r.name+'」？资料记录、附件与版本历史将一并移除，操作不可撤销。'))return;
+if(r.file&&r.file.key)delBlob(r.file.key);state.records=state.records.filter(x=>x.id!==id);save();log('删除资料',r.name);closeModal();render()}
+
+function renderPerms(){let m=me(),visible=state.records.filter(canSee).length;
+$('main').innerHTML='<div class="page-head"><div><h1>权限中心</h1><div class="eyebrow">ACCESS CONTROL · 角色 / 成员 / 权限矩阵 / 操作审计</div></div></div>'+
+'<div class="warnbox"><b>边界说明：</b>本页是单文件本地网页，权限只在当前浏览器界面生效（按角色隐藏资料、禁用按钮、记录操作日志），属于<b>演示级控制</b>，可被懂技术的人绕过，也不区分不同电脑上的数据。<br><b>特别注意：</b>把这个 HTML 文件发给别人，等于给了对方一份独立的数据副本 —— 对方可以在顶部自由切换身份，也能直接修改文件本身，本页权限<b>无法约束拿到文件的人</b>；对方在自己电脑上改的资料也不会同步回你这里。若要给团队或外部经销商真实使用，需要接入服务端账号体系、服务端鉴权与云端文件存储 —— 那是下一步，当前版本<b>未实现</b>。</div>'+
+'<section class="panel"><div class="panel-title"><h2>当前身份</h2><span class="tag">IDENTITY</span></div><div class="kv"><span>身份</span><div>'+esc(m.name)+'</div><span>角色</span><div>'+esc(roleName(m.role))+'</div><span>角色说明</span><div>'+esc((ROLES.find(x=>x.id===m.role)||{}).desc||'')+'</div><span>已授权操作</span><div>'+esc((state.rolePerms[m.role]||[]).map(p=>(PERMS.find(x=>x.id===p)||{}).name||p).join(' / ')||'无')+'</div><span>可见资料</span><div>'+visible+' / '+state.records.length+' 条</div></div><div class="hint">顶部「当前身份」下拉可切换成员，用来检查不同角色实际能看到什么。</div></section>'+
+'<section class="panel"><div class="panel-title"><h2>成员管理</h2><span class="tag">'+state.members.length+' 位成员</span></div><table><thead><tr><th>成员</th><th>角色</th><th style="width:150px">操作</th></tr></thead><tbody>'+
+state.members.map(x=>'<tr><td>'+esc(x.name)+(x.id===state.currentMember?' <span class="tag">当前</span>':'')+'</td><td><select class="field" onchange="setMemberRole(\''+esc(x.id)+'\',this.value)" '+(can('manage')?'':'disabled')+'>'+ROLES.map(r=>'<option value="'+r.id+'" '+(x.role===r.id?'selected':'')+'>'+r.name+'</option>').join('')+'</select></td><td><button class="danger mini" onclick="delMember(\''+esc(x.id)+'\')" '+(can('manage')?'':'disabled')+'>移除</button></td></tr>').join('')+'</tbody></table>'+
+'<div class="toolbar"><input class="field" id="newMember" placeholder="新成员姓名"><button onclick="addMember()" '+(can('manage')?'':'disabled')+'>添加成员</button></div></section>'+
+'<section class="panel"><div class="panel-title"><h2>角色权限矩阵</h2><span class="tag">ROLE × PERMISSION</span></div><div class="hint">勾选后即时生效；仅「平台管理员」可修改。可见范围规则固定：外部访客只能看「对外可分享」，「受限」资料仅管理员与审核员可见。</div>'+
+'<div style="overflow:auto"><table><thead><tr><th>操作权限</th>'+ROLES.map(r=>'<th>'+r.name+'</th>').join('')+'</tr></thead><tbody>'+PERMS.map(p=>'<tr><td>'+p.name+'</td>'+ROLES.map(r=>'<td><input type="checkbox" '+((state.rolePerms[r.id]||[]).includes(p.id)?'checked':'')+' onchange="togglePerm(\''+r.id+'\',\''+p.id+'\',this.checked)" '+(can('manage')?'':'disabled')+'></td>').join('')+'</tr>').join('')+'</tbody></table></div>'+
+'<div class="actions"><button class="secondary" onclick="resetPerms()" '+(can('manage')?'':'disabled')+'>恢复默认权限矩阵</button></div></section>'+
+'<section class="panel"><div class="panel-title"><h2>操作审计日志</h2><span class="tag">最近 '+Math.min(state.audit.length,60)+' 条</span></div><div class="audit">'+(state.audit.length?state.audit.slice(0,60).map(a=>'<div class="logitem"><time>'+esc(a.at)+'</time><b>'+esc(a.by)+'</b><span>'+esc(a.role||'')+'</span><span>'+esc(a.action)+'</span><span class="meta">'+esc(a.target)+'</span></div>').join(''):'<div class="empty">暂无操作记录</div>')+'</div></section>'}
+function addMember(){if(!can('manage'))return;let v=$('newMember').value.trim();if(!v){alert('请填写成员姓名');return}state.members.push({id:uid('u_'),name:v,role:'viewer'});save();log('新增成员',v);renderPerms()}
+function setMemberRole(id,role){if(!can('manage'))return;let m=state.members.find(x=>x.id===id);if(!m)return;let old=m.role;m.role=role;save();log('调整成员角色',m.name+'：'+roleName(old)+' → '+roleName(role));render()}
+function delMember(id){if(!can('manage'))return;if(state.members.length<=1){alert('至少保留一位成员');return}let m=state.members.find(x=>x.id===id);if(!m||!confirm('确定移除成员「'+m.name+'」？'))return;state.members=state.members.filter(x=>x.id!==id);if(state.currentMember===id)state.currentMember=state.members[0].id;save();log('移除成员',m.name);render()}
+function togglePerm(role,perm,on){if(!can('manage'))return;let arr=state.rolePerms[role]||(state.rolePerms[role]=[]);if(on&&!arr.includes(perm))arr.push(perm);if(!on)state.rolePerms[role]=arr.filter(p=>p!==perm);save();log('调整权限',roleName(role)+' / '+(PERMS.find(p=>p.id===perm)||{}).name+' → '+(on?'允许':'禁止'))}
+function resetPerms(){if(!can('manage'))return;if(!confirm('恢复默认角色权限矩阵？自定义修改将被覆盖。'))return;state.rolePerms=JSON.parse(JSON.stringify(DEFAULT_PERMS));save();log('恢复默认权限矩阵','');renderPerms()}
+
+function renderAdmin(){let tabs=['资料导入','批量导入','资料管理','页面编辑','分类管理','数据备份'];
+$('main').innerHTML='<div class="page-head"><div><h1>管理设置</h1><div class="eyebrow">ADMINISTRATION · 内容维护与平台配置</div></div></div><section class="panel"><div class="tabs">'+tabs.map(t=>'<button class="tab '+(activeTab===t?'active':'')+'" onclick="activeTab=\''+t+'\';renderAdmin()">'+t+'</button>').join('')+'</div><div id="adminBody"></div></section>';
+let b=$('adminBody');if(activeTab==='资料导入')b.innerHTML=singleForm();else if(activeTab==='批量导入')b.innerHTML=bulkForm();else if(activeTab==='资料管理')b.innerHTML=manageForm();else if(activeTab==='页面编辑')b.innerHTML=editForm();else if(activeTab==='分类管理')b.innerHTML=categoryForm();else b.innerHTML=backupForm();
+if(activeTab==='资料导入')updateAssetOptions()}
+function singleForm(){if(!can('create'))return '<div class="warnbox">当前身份「'+esc(roleName(me().role))+'」没有「新增资料」权限。请切换身份或到「权限中心」授权。</div>';
+return '<h2>新增资料</h2><div class="hint">ADD RESOURCE · 从本地选择文件（含 MP4 视频）或填写云端链接。文件保存在当前浏览器的本地存储中。</div>'+
+'<div class="grid2">'+selectRow('所属资料板块','fSection',SECTIONS,SECTIONS[0])+selectRow('素材分类','fAsset',state.cats,state.cats[0])+'</div>'+
+'<div class="grid2">'+fieldRow('资料名称 *','fName','')+fieldRow('产品型号 / 关键词','fModel','')+'</div>'+
+'<div class="grid2">'+selectRow('状态','fStatus',STATUS,'draft')+selectRow('来源等级','fLevel',LEVELS,LEVELS[0])+'</div>'+
+'<div class="grid2">'+selectRow('可见范围','fVis',VIS,VIS[0])+fieldRow('上传部门 / 负责人','fOwner',me().name)+'</div>'+
+'<div class="grid2">'+fieldRow('采集日期','fCollect',today(),'date')+fieldRow('复核到期日','fDue',addDays(90),'date')+'</div>'+
+fieldRow('来源地址（原始出处 URL）','fSource','')+fieldRow('资料 / 视频链接（URL，可选）','fLink','')+
+'<label class="field-label">本地文件上传 / 拖拽</label><label class="drop" for="fFile"><div style="font-size:28px">☁</div><strong>点击选择文件，或拖拽到此处</strong><small>PDF、PPT、Word、Excel、JPG、PNG、MP4、WebM 等 —— 视频会存到本地文件库，可直接在详情页播放</small><input type="file" id="fFile"></label><div id="fChosen" class="hint">尚未选择文件</div>'+
+'<label class="field-label">资料说明</label><textarea class="field" id="fDesc" rows="3" placeholder="填写资料用途、适用市场或版本说明"></textarea>'+
+'<div class="actions"><button onclick="addSingle()">＋ 添加资料</button><button class="secondary" onclick="renderAdmin()">清空表单</button></div><div id="fNotice"></div>'}
+function updateAssetOptions(){let s=$('fSection'),a=$('fAsset');if(!s||!a)return;let opts=catsFor(s.value);a.innerHTML=opts.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('')}
+async function addSingle(){if(!can('create'))return;let name=$('fName').value.trim(),files=[...$('fFile').files];if(!name){alert('请填写资料名称');return}if(!files.length&&!$('fLink').value.trim()){alert('请选择本地文件，或填写资料 / 视频链接');return}
+let base={section:$('fSection').value,asset:$('fAsset').value,model:$('fModel').value,status:$('fStatus').value,level:$('fLevel').value,vis:$('fVis').value,owner:$('fOwner').value,collectDate:$('fCollect').value,reviewDue:$('fDue').value,source:$('fSource').value.trim(),link:$('fLink').value.trim(),description:$('fDesc').value};
+if(base.status==='published'&&(!base.source||!base.level||!base.collectDate)){alert('发布状态要求来源地址、来源等级、采集日期齐备。请补齐或改回草稿。');return}
+let added=0,warn='';for(let f of files){let key=uid('f_');try{await putBlob(key,f)}catch(e){warn='文件「'+f.name+'」未能保存到本地文件库（'+(e.message||'存储不可用')+'），已保留资料记录，请改用资料链接。';continue}
+let rec={id:uid('FL-'),name:files.length>1?name+' · '+f.name:name,section:base.section,asset:base.asset,model:base.model,owner:base.owner,date:base.collectDate,collectDate:base.collectDate,reviewDue:base.reviewDue,status:base.status,level:base.level,source:base.source,link:base.link,vis:base.vis,description:base.description,file:{name:f.name,type:f.type,size:f.size,key},createdAt:nowStr(),updatedAt:nowStr(),createdBy:me().name,versions:[{v:'v1',at:nowStr(),by:me().name,note:'初始创建',snapshot:null}]};state.records.unshift(rec);added++}
+if(!files.length&&base.link){state.records.unshift({id:uid('FL-'),name,section:base.section,asset:base.asset,model:base.model,owner:base.owner,date:base.collectDate,collectDate:base.collectDate,reviewDue:base.reviewDue,status:base.status,level:base.level,source:base.source,link:base.link,vis:base.vis,description:base.description,file:null,createdAt:nowStr(),updatedAt:nowStr(),createdBy:me().name,versions:[{v:'v1',at:nowStr(),by:me().name,note:'链接资料创建',snapshot:null}]});added++}
+save();log('新增资料',(added?added+' 条：':'')+name);renderNav();$('fNotice').innerHTML='<div class="notice"'+(warn?' style="background:#fff7e9;color:#8a6423"':'')+'>已添加 '+added+' 条资料记录，当前共 '+state.records.length+' 条。'+esc(warn)+'</div>'}
+function bulkForm(){if(!can('create'))return '<div class="warnbox">当前身份没有「新增资料」权限。</div>';
+return '<h2>Excel 批量导入</h2><div class="hint">上传 CSV，或粘贴从 Excel 复制的表格（支持逗号 / 制表符分隔）。字段顺序：资料名称、产品型号、素材分类、资料链接、来源等级、状态。第 1 行为表头，后 4 列可省略。</div>'+
+selectRow('所属资料板块','bSection',SECTIONS,SECTIONS[0])+
+'<label class="field-label">上传 CSV 文件</label><label class="drop" for="bFile"><div style="font-size:26px">▦</div><strong>选择 CSV 文件</strong><small>Excel 另存为 CSV UTF-8 后导入</small><input type="file" id="bFile" accept=".csv,.txt"></label><div id="bFileName" class="hint">尚未选择文件</div>'+
+'<label class="field-label">或粘贴 Excel 表格内容</label><textarea class="field" id="bText" rows="8" placeholder="资料名称	产品型号	素材分类	资料链接"></textarea>'+
+'<div class="actions"><button onclick="importBulk()">导入资料清单</button><button class="secondary" onclick="downloadTemplate()">下载 CSV 模板</button></div><div id="bNotice"></div>'}
+function downloadTemplate(){let csv='\ufeff资料名称,产品型号,素材分类,资料链接,来源等级,状态\nX7 产品手册,X7,折页物料,https://example.com/x7.pdf,P1 官方,draft\n';let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='暖新_资料导入模板.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function parseDelimited(text){let first=text.split(/\r?\n/)[0]||'';let sep=first.includes('\t')?'\t':',';return text.split(/\r?\n/).filter(x=>x.trim()).slice(1).map(line=>line.split(sep).map(x=>x.trim().replace(/^"|"$/g,''))).filter(a=>a[0])}
+async function importBulk(){if(!can('create'))return;let text=$('bText').value,f=$('bFile').files[0];if(f)text=await f.text();if(!text.trim()){alert('请上传 CSV 或粘贴表格内容');return}
+let section=$('bSection').value,cats=catsFor(section),rows=parseDelimited(text),added=0,skipped=0;
+rows.forEach(a=>{let asset=a[2]||cats[0];if(!cats.includes(asset))asset=cats[0];let lvl=LEVELS.includes(a[4])?a[4]:LEVELS[3];let st=STATUS.some(s=>s.id===a[5])?a[5]:'draft';let at=nowStr();
+state.records.unshift({id:uid('FL-'),name:a[0],model:a[1]||'',asset,section,link:safeUrl(a[3]),owner:me().name,date:today(),collectDate:today(),reviewDue:addDays(90),status:st,level:lvl,source:safeUrl(a[3]),vis:'internal',description:'批量导入',file:null,createdAt:at,updatedAt:at,createdBy:me().name,versions:[{v:'v1',at,by:me().name,note:'批量导入',snapshot:null}]});added++});
+save();log('批量导入',added+' 条到 '+section);renderNav();$('bNotice').innerHTML='<div class="notice">已导入 '+added+' 条资料记录（跳过 '+skipped+' 条）。来源等级默认 P4 待核、状态默认草稿，请补齐后再发布。</div>'}
+function manageForm(){return '<h2>资料管理</h2><div class="hint">共 '+state.records.length+' 条资料。编辑请点击「查看 / 编辑」进入详情弹窗，版本历史与回滚也在其中。</div>'+
+state.records.map(r=>'<div class="record"><div style="min-width:0;flex:1"><b>'+esc(r.name)+'</b><div class="meta">'+esc(r.section)+' · '+esc(r.asset)+' · '+esc(currentVersion(r))+' · '+esc(r.owner||'')+'</div></div>'+statusPill(r.status)+'<button class="secondary mini" onclick="openDetail(\''+esc(r.id)+'\')">查看 / 编辑</button><button class="danger mini" onclick="delRecord(\''+esc(r.id)+'\')" '+(can('delete')?'':'disabled')+'>删除</button></div>').join('')+
+'<div class="actions"><button class="secondary" onclick="exportRecords()">导出资料清单 CSV</button><button class="secondary" onclick="resetDemo()">恢复示例数据</button></div>'}
+function exportRecords(){let head=['资料编号','资料名称','所属板块','素材分类','产品型号','状态','来源等级','来源地址','资料链接','可见范围','负责人','采集日期','复核到期','附件名','当前版本','更新时间'];let rows=[head,...state.records.map(r=>[r.id,r.name,r.section,r.asset,r.model,statusName(r.status),r.level,r.source,r.link,visName(r.vis),r.owner,r.collectDate,r.reviewDue,(r.file&&r.file.name)||'',currentVersion(r),r.updatedAt])];let csv='\ufeff'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='暖新_资料清单.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);log('导出资料清单 CSV',state.records.length+' 条')}
+function resetDemo(){if(!confirm('恢复初始示例资料？当前所有资料记录、版本和权限设置将被替换（本地附件不会被自动删除）。建议先到「数据备份」导出 JSON。'))return;state=freshState();save();render();alert('已恢复示例数据')}
+function editForm(){return '<h2>页面结构与文案编辑</h2><div class="hint">修改标题、说明文案与左侧导航名称，保存后在当前浏览器保留。</div>'+
+fieldRow('平台主标题','pTitle',state.settings.title)+fieldRow('平台副标题','pSubtitle',state.settings.subtitle)+fieldRow('资料库区域标题','pLibrary',state.settings.library)+
+'<label class="field-label">分类说明文案</label><textarea class="field" id="pDesc" rows="2">'+esc(state.settings.desc)+'</textarea>'+
+'<h3 class="section-title">左侧导航文案</h3>'+state.nav.map((n,i)=>fieldRow('导航 '+(i+1),'nav'+i,n)).join('')+
+'<div class="actions"><button onclick="saveEdits()">保存页面设置</button><button class="secondary" onclick="previewEdits()">预览页面</button></div><div id="pNotice"></div><div id="pPreview"></div>'}
+function saveEdits(){if(!can('manage')){alert('当前身份无「成员与权限」管理权限，页面设置未保存');return}state.settings={title:$('pTitle').value,subtitle:$('pSubtitle').value,library:$('pLibrary').value,desc:$('pDesc').value};state.nav=state.nav.map((n,i)=>$('nav'+i).value.trim()||n);save();log('修改页面文案','');$('pNotice').innerHTML='<div class="notice">页面标题、说明和导航文案已保存。</div>';renderNav()}
+function previewEdits(){$('pPreview').innerHTML='<div class="preview"><b>'+esc($('pTitle').value)+'</b><div class="meta">'+esc($('pSubtitle').value)+'</div><hr><b>'+esc($('pLibrary').value)+'</b><div class="meta">'+esc($('pDesc').value)+'</div><p>'+state.nav.map((n,i)=>esc($('nav'+i).value)).join('　/　')+'</p></div>'}
+function categoryForm(){return '<h2>资料分类管理</h2><div class="hint">暖通资料与新能源资料共用一套素材分类；市场研究使用独立分类。</div>'+
+'<h3 class="section-title">暖通 / 新能源共用分类</h3><div id="catRows">'+state.cats.map((c,i)=>'<div class="record"><input class="field catInput" data-i="'+i+'" value="'+esc(c)+'"><button class="secondary mini" onclick="moveCat('+i+',-1)">↑</button><button class="secondary mini" onclick="moveCat('+i+',1)">↓</button><button class="danger mini" onclick="removeCat('+i+')">删除</button></div>').join('')+'</div>'+
+'<div class="toolbar"><input class="field" id="newCat" placeholder="新增素材分类名称"><button onclick="addCat()">添加</button></div>'+
+'<h3 class="section-title">市场研究分类</h3>'+state.research.map((c,i)=>'<div class="record"><input class="field researchInput" data-i="'+i+'" value="'+esc(c)+'"><button class="danger mini" onclick="removeResearch('+i+')">删除</button></div>').join('')+
+'<div class="toolbar"><input class="field" id="newResearch" placeholder="新增研究分类"><button onclick="addResearch()">添加</button></div><div class="actions"><button onclick="saveCategories()">保存分类设置</button></div><div id="catNotice"></div>'}
+function readCatInputs(){document.querySelectorAll('.catInput').forEach(el=>state.cats[+el.dataset.i]=cleanName(el.value)||state.cats[+el.dataset.i]);document.querySelectorAll('.researchInput').forEach(el=>state.research[+el.dataset.i]=cleanName(el.value)||state.research[+el.dataset.i])}
+function moveCat(i,d){readCatInputs();let j=i+d;if(j<0||j>=state.cats.length)return;[state.cats[i],state.cats[j]]=[state.cats[j],state.cats[i]];renderAdmin()}
+function removeCat(i){readCatInputs();state.cats.splice(i,1);renderAdmin()}
+function addCat(){readCatInputs();let v=cleanName($('newCat').value);if(v)state.cats.push(v);renderAdmin()}
+function removeResearch(i){readCatInputs();state.research.splice(i,1);renderAdmin()}
+function addResearch(){readCatInputs();let v=cleanName($('newResearch').value);if(v)state.research.push(v);renderAdmin()}
+function saveCategories(){readCatInputs();save();log('修改资料分类','');$('catNotice').innerHTML='<div class="notice">分类设置已保存。</div>'}
+function backupForm(){return '<h2>数据备份与迁移</h2><div class="hint">导出完整 JSON（资料记录、成员、权限矩阵、分类、审计日志），可在本机另一浏览器导入恢复，也可作为后续接入云端时的数据源。<b>注意：</b>本地附件二进制存放在浏览器文件库中，不包含在 JSON 内；导入后附件需重新上传或改用资料链接。</div>'+
+'<div class="warnbox">这是本地网页，数据只保存在<b>当前浏览器</b>：清除浏览器数据、换电脑或换浏览器都会丢失。重要资料请定期导出 JSON 备份，并把原始文件另存一份。</div>'+
+'<div class="actions"><button onclick="exportBackup()">导出完整备份 JSON</button><button class="secondary" onclick="$(\'jFile\').click()">导入备份 JSON</button><input type="file" id="jFile" accept=".json" class="hidden" onchange="importBackup(this)"></div><div id="jNotice"></div>'+
+'<h3 class="section-title">存储用量</h3><div class="kv"><span>资料记录</span><div>'+state.records.length+' 条</div><span>版本记录</span><div>'+state.records.reduce((n,r)=>n+(r.versions||[]).length,0)+' 条</div><span>审计日志</span><div>'+state.audit.length+' 条</div><span>带本地附件</span><div>'+state.records.filter(r=>r.file).length+' 条</div></div>'}
+function exportBackup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json;charset=utf-8'}));a.download='暖新_资料工作台备份_'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);log('导出完整备份 JSON','')}
+async function importBackup(input){let f=input.files[0];if(!f)return;if(!confirm('导入将替换当前全部资料、成员与权限设置，确定继续？建议先导出当前备份。'))return;try{let s=JSON.parse(await f.text());if(!s.records||!Array.isArray(s.records))throw new Error('备份文件格式不正确');state={...freshState(),...s,settings:{...freshState().settings,...s.settings},rolePerms:{...DEFAULT_PERMS,...s.rolePerms},filters:freshState().filters};save();log('导入完整备份 JSON',s.records.length+' 条');render();$('jNotice').innerHTML='<div class="notice">备份已导入，共 '+s.records.length+' 条资料。</div>'}catch(e){$('jNotice').innerHTML='<div class="notice" style="background:#fbecec;color:#a33b3b">导入失败：'+esc(e.message)+'</div>'}input.value=''}
+
+load();render();
+document.addEventListener('change',e=>{let id=e.target.id;
+if(id==='fSection')updateAssetOptions();
+if(id==='fFile')$('fChosen').textContent=[...e.target.files].map(f=>f.name+' ('+(f.size/1024/1024).toFixed(2)+' MB)').join('；')||'尚未选择文件';
+if(id==='eFile'&&$('eFileName'))$('eFileName').textContent=e.target.files[0]?('待替换：'+e.target.files[0].name):'保留原附件';
+if(id==='bFile'&&$('bFileName'))$('bFileName').textContent=e.target.files[0]?.name||'尚未选择文件';});
+document.addEventListener('dragover',e=>{if(e.target.closest('.drop'))e.preventDefault()});
+document.addEventListener('drop',e=>{let d=e.target.closest('.drop');if(d){e.preventDefault();let input=d.querySelector('input[type=file]');if(input&&e.dataTransfer.files.length){input.files=e.dataTransfer.files;input.dispatchEvent(new Event('change',{bubbles:true}))}}});
+window.addEventListener('storage',e=>{if(e.key===STORE_KEY&&e.newValue){try{let s=JSON.parse(e.newValue);if(s&&s.records){state={...state,...s};closeModal();render()}}catch(err){}}});
+</script></body></html>
