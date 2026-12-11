@@ -150,7 +150,7 @@ td input[type=checkbox]{width:16px;height:16px;accent-color:var(--navy)}
   <div class="top">
     <div class="brand"><div class="logo">暖</div><div><strong>暖新</strong><small>PUBLIC RESOURCE LIBRARY</small></div></div>
     <div class="topright">
-      <span class="version">V1.4 · 钉钉链接目录</span>
+      <span class="version">V1.5 · 钉钉链接目录</span>
       <span class="rolebadge" id="visitorBadge">访客 · 可查询下载</span>
       <button class="secondary" onclick="toggleAdmin()" id="adminBtn">⚙ 管理上架</button>
     </div>
@@ -219,7 +219,7 @@ function sizeText(n){if(!n&&n!==0)return '';return n>=1048576?(n/1048576).toFixe
 /* ============ 钉钉链接目录（V1.3） ============
    文件本体存放钉钉云盘；本页只存「分享链接 + 元数据」。
    钉钉外链有有效期，静态页无法自动探测钉钉侧状态，靠人工巡检字段维护。 */
-var DING_SCOPES=['待确认','公开链接（无需登录）','需密码 / 提取码','仅组织内'];
+var DING_SCOPES=['待确认','公开链接','需密码 / 提取码','仅组织内'];
 /* 登记表里的分享范围可能写平台预设之外的值（例如「确认」）：原样保留，避免逐条保存时被下拉覆盖 */
 function scopeOptions(cur){
   var list=DING_SCOPES.slice();
@@ -245,6 +245,8 @@ function linkState(r){
   if(!r.lastChecked)return '待校验';
   return '有效';
 }
+/* 仅组织内在列表上直接标出，避免外部访客点进去才发现需要组织内账号 */
+function scopePill(r){return r.shareScope==='仅组织内'?'<span class="pill restricted" title="需要组织内钉钉账号">仅组织内</span>':''}
 function linkPill(r){
   var st=linkState(r),m={'有效':'published','待校验':'review','即将失效':'review','已失效':'expired','未配置':'draft'};
   return '<span class="pill '+(m[st]||'draft')+'">'+esc(st==='未配置'?'待补钉钉链接':'钉钉 '+st)+'</span>';
@@ -377,6 +379,7 @@ function resourceRows(list){
       (r.dingPath?'<div class="meta">钉钉路径：'+esc(r.dingPath)+'</div>':'')+
       (r.description?'<div class="meta">'+esc(r.description)+'</div>':'')+'</div>'+
       '<span class="tag">'+(ding?'钉钉云盘':(repo?'仓库直链 · 试点':'无文件'))+'</span>'+
+      scopePill(r)+
       linkPill(r)+
       '<span class="date">'+esc(r.date||'')+'</span>'+
       '<button class="secondary mini" onclick="openDetail(\''+esc(r.id)+'\')">'+(ding?'查看 / 前往钉钉':'查看 / 下载')+'</button></div>';
@@ -387,9 +390,12 @@ function renderLibrary(){
   var downloads=S.items.filter(isDing).length;
   var videos=S.items.filter(isVideo).length;
   var care=S.items.filter(linkNeedsCare).length;
+  var inSec=S.items.filter(function(r){return r.section===S.activeNav});
+  var orgCount=inSec.filter(function(r){return r.shareScope==='仅组织内'}).length;
+  var pubCount=inSec.length-orgCount;
   $('main').innerHTML=
     '<div class="page-head"><div><h1>'+esc(S.activeNav)+'</h1><div class="eyebrow">暖新 / PUBLIC RESOURCE LIBRARY</div></div></div>'+
-    '<div class="banner"><b>钉钉链接目录</b>　文件与视频存放在<b>钉钉云盘</b>，本页只提供<b>检索与信息更新</b>，钉钉链接条目不把文件本体放在 GitHub。搜索到资料后点「↗ 前往钉钉下载」，跳转到该资料的钉钉分享链接，在钉钉页面预览或下载。<br>链接能否打开、是否需要登录或提取码、是否在海外可访问，均由<b>钉钉侧的分享权限</b>决定；本页的上架与信息更新需要该 GitHub 仓库的写权限，由 GitHub 服务端强制校验。<br><b>匿名访问实测提醒</b>　当前链接在未登录状态下会先跳到<b>钉钉登录页</b>；没有钉钉账号或不在分享范围内的访客可能无法直接下载。请确认钉钉侧已设为「公开链接（无需登录）+ 允许下载」，必要时改用钉盘<b>普通上传文件</b>生成的外链地址。<br>搜索与筛选只在左侧当前板块内生效，跨板块查找请先切换导航。</div>'+
+    '<div class="banner"><b>钉钉链接目录</b>　文件与视频存放在<b>钉钉云盘</b>，本页只提供<b>检索与信息更新</b>，钉钉链接条目不把文件本体放在 GitHub。搜索到资料后点「↗ 前往钉钉下载」，跳转到该资料的钉钉分享链接，在钉钉页面预览或下载。<br>链接能否打开、是否需要登录或提取码、是否在海外可访问，均由<b>钉钉侧的分享权限</b>决定；本页的上架与信息更新需要该 GitHub 仓库的写权限，由 GitHub 服务端强制校验。<br><b>匿名访问实测提醒</b>　当前链接在未登录状态下会先跳到<b>钉钉登录页</b>；没有钉钉账号或不在分享范围内的访客可能无法直接下载。请确认钉钉侧已设为「公开链接 + 允许下载」，必要时改用钉盘<b>普通上传文件</b>生成的外链地址。<br><b>分享范围标记</b>　本板块共 <b>'+inSec.length+'</b> 条：其中 <b>'+orgCount+'</b> 条（客户返图 / 产品ID图）登记为「仅组织内」，列表带紫色标签，需要组织内钉钉账号；其余 <b>'+pubCount+'</b> 条登记为「公开链接」。这只是清单登记信息，<b>不改变钉钉侧的真实权限</b>。<br>搜索与筛选只在左侧当前板块内生效，跨板块查找请先切换导航。</div>'+
     '<div class="banner warn"><b>链接有效期与巡检</b>　钉钉外链可设 7 / 31 / 90 天等有效期，过期即变死链；静态页面<b>无法自动检测钉钉侧状态</b>，需要管理员在「管理上架 → 钉钉链接」里定期校验并更新。当前有 <b>'+care+'</b> 条待补链接 / 待校验 / 即将失效 / 已失效，其中「待校验」只表示<b>登记表未提供校验记录</b>，不代表链接已失效。<br>本批链接由钉钉链接登记模板导入，模板未填写有效期、负责人与最后校验日期，故统一显示「钉钉 待校验」；请管理员在钉钉侧实测后逐条点「标记已校验」。<br><b>权限换手提醒：</b>公开链接一旦被转发，任何拿到链接的人都能打开，本页无法按客户分级、也无法回收或记录下载。</div>'+
     (S.loadError?'<div class="banner warn"><b>清单读取失败：</b>'+esc(S.loadError)+'　<button class="secondary mini" onclick="loadData(false)">重试</button>　若是用本地文件方式打开，请改用 GitHub Pages 网址访问。</div>':'')+
     (S.items.some(function(r){return r.demo})?'<div class="banner warn"><b>当前含演示条目</b>　标记为「示例」的资料仅用于展示下载与播放效果，请在「管理上架」中替换为你自己的文件；暂未上传资料的分类点开显示为空属正常现象。</div>':'')+
@@ -414,7 +420,7 @@ function openDetail(id){
   var r=byId(id);if(!r)return;
   var d=dingHref(r),repo=repoHref(r),u=repo.toLowerCase();
   var media;
-  if(d)media='<div class="hint" style="margin:0">文件本体存放在<b>钉钉云盘</b>，本页不内嵌钉钉内容。请点击下方「↗ 前往钉钉下载」跳转到钉钉页面预览与下载。<br>若钉钉提示需要登录、提取码或链接已过期，请联系 '+esc(r.linkOwner||'资料管理员')+' 更新链接。</div>';
+  if(d)media='<div class="hint" style="margin:0">文件本体存放在<b>钉钉云盘</b>，本页不内嵌钉钉内容。请点击下方「↗ 前往钉钉下载」跳转到钉钉页面预览与下载。<br>若钉钉提示需要登录、提取码或链接已过期，请联系 '+esc(r.linkOwner||'资料管理员')+' 更新链接。'+(r.shareScope==='仅组织内'?'<br><b>该资料登记为「仅组织内」</b>，需要组织内钉钉账号，外部访客可能打不开。':'')+'</div>';
   else if(!repo)media='<div class="hint">该条目既没有钉钉分享链接，也没有仓库文件，暂时无法下载。</div>';
   else if(isVideo(r))media='<video controls preload="metadata" src="'+esc(repo)+'"></video>';
   else if(/\.(png|jpg|jpeg|gif|webp|svg)(\?|$)/.test(u))media='<img src="'+esc(repo)+'" alt="'+esc(r.title)+'">';
