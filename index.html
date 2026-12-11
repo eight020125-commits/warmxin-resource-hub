@@ -150,16 +150,16 @@ td input[type=checkbox]{width:16px;height:16px;accent-color:var(--navy)}
   <div class="top">
     <div class="brand"><div class="logo">暖</div><div><strong>暖新</strong><small>PUBLIC RESOURCE LIBRARY</small></div></div>
     <div class="topright">
-      <span class="version">V1.5 · 钉钉链接目录</span>
+      <span class="version">V1.6 · 只读访客目录</span>
       <span class="rolebadge" id="visitorBadge">访客 · 可查询下载</span>
-      <button class="secondary" onclick="toggleAdmin()" id="adminBtn">⚙ 管理上架</button>
+      <button class="secondary" onclick="toggleAdmin()" id="adminBtn" style="display:none">🔑 管理员验证</button>
     </div>
   </div>
   <div class="layout">
     <aside class="sidebar">
       <div class="side-label">NAVIGATION</div>
       <div id="navList"></div>
-      <div class="side-foot">暖新 · 公开检索目录<br>文件与视频存储于钉钉云盘<br>本页只做检索与信息更新<br><span id="sideCount"></span></div>
+      <div class="side-foot">暖新 · 公开检索目录<br>文件与视频存储于钉钉云盘<br>本页只读 · 仅供检索与下载<br><span id="sideCount"></span></div>
     </aside>
     <main class="content" id="main"></main>
   </div>
@@ -171,7 +171,6 @@ td input[type=checkbox]{width:16px;height:16px;accent-color:var(--navy)}
 /* ============ 配置 ============ */
 var CFG={owner:'eight020125-commits',repo:'warmxin-resource-hub',branch:'main',dataPath:'data/resources.json',assetDir:'assets'};
 var API='https://api.github.com/repos/'+CFG.owner+'/'+CFG.repo;
-var UPLOAD_URL='https://github.com/'+CFG.owner+'/'+CFG.repo+'/upload/'+CFG.branch+'/'+CFG.assetDir;
 var PAT_KEY='warmxin_hub_pat_v1';
 /* 一级板块：仅三个业务板块，不设「全部资料」入口 */
 var SECTIONS=['暖通资料','新能源资料','市场研究'];
@@ -181,7 +180,10 @@ var RESEARCH_CATS=['暖通','新能源'];
 var CATS_BY_SECTION={'暖通资料':ASSET_CATS,'新能源资料':ASSET_CATS,'市场研究':RESEARCH_CATS};
 function catsFor(n){return CATS_BY_SECTION[n]||ASSET_CATS}
 var S={items:[],updatedAt:'',loadError:'',activeNav:'暖通资料',view:'library',adminTab:'connect',
-        f:{q:'',cat:'全部',type:'全部',sort:'new',link:'全部'},scan:[],busy:false};
+        f:{q:'',cat:'全部',type:'全部',sort:'new',link:'全部'},scan:[],busy:false,
+        isAdmin:false,adminLogin:''};
+/* V1.6：普通网址一律访客只读；仅 ?admin=1 才显示管理入口，且需向 GitHub 验证身份与仓库写权限 */
+var ADMIN_GATE=/(?:^|[?&])admin=1(?:&|$)/.test(String(typeof location!=='undefined'?(location.search||''):''));
 
 /* ============ 工具 ============ */
 function $(id){return document.getElementById(id)}
@@ -256,7 +258,10 @@ function linkNeedsCare(r){var st=linkState(r);return st!=='有效'}
 /* ============ GitHub API ============ */
 function gh(method,path,body,anon){
   var h={'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
-  if(!anon){var t=pat();if(!t)return Promise.reject(new Error('请先在「连接 GitHub」保存访问令牌'));h['Authorization']='Bearer '+t}
+  if(!anon){
+    if(method!=='GET'&&!S.isAdmin)return Promise.reject(new Error('未通过管理员验证，禁止写入'));
+    var t=pat();if(!t)return Promise.reject(new Error('请先在「连接 GitHub」保存访问令牌'));h['Authorization']='Bearer '+t
+  }
   if(body)h['Content-Type']='application/json';
   var url=API+'/contents/'+encodeURI(path);
   if(method==='GET')url+='?ref='+encodeURIComponent(CFG.branch)+'&t='+Date.now();
@@ -267,19 +272,9 @@ function gh(method,path,body,anon){
     });
   });
 }
-function ghTree(){
-  var h={'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
-  var t=pat();if(t)h['Authorization']='Bearer '+t;
-  var url=API+'/git/trees/'+encodeURIComponent(CFG.branch)+'?recursive=1&t='+Date.now();
-  return fetch(url,{headers:h}).then(function(r){
-    return r.json().catch(function(){return {}}).then(function(j){
-      if(!r.ok)throw new Error(j.message||('HTTP '+r.status));
-      return j;
-    });
-  });
-}
 function b64(blob){return new Promise(function(res,rej){var fr=new FileReader();fr.onload=function(){res(String(fr.result).split(',')[1]||'')};fr.onerror=function(){rej(new Error('文件读取失败'))};fr.readAsDataURL(blob)})}
 function commitData(items,msg){
+  if(!S.isAdmin)return Promise.reject(new Error('未通过管理员验证，禁止写入'));
   return gh('GET',CFG.dataPath,null,!pat()).then(function(cur){
     if(!cur||!cur.sha)throw new Error('无法读取线上清单 sha，请确认仓库中 '+CFG.dataPath+' 存在');
     var text=JSON.stringify({updatedAt:nowStr(),items:items},null,2)+'\n';
@@ -288,12 +283,8 @@ function commitData(items,msg){
     });
   });
 }
-function uploadAsset(file){
-  var name=Date.now().toString(36)+'_'+safeName(file.name);
-  return b64(file).then(function(content){
-    return gh('PUT',CFG.assetDir+'/'+name,{message:'assets: 上传 '+name,content:content,branch:CFG.branch}).then(function(){return CFG.assetDir+'/'+name});
-  });
-}
+/* V1.6：仓库已彻底移除 assets/，不再允许把文件本体上传回 GitHub */
+function uploadAsset(file){return Promise.reject(new Error('仓库不再存放资料文件，请填写钉钉分享链接'))}
 
 /* ============ 数据加载 ============ */
 function loadData(silent){
@@ -395,10 +386,10 @@ function renderLibrary(){
   var pubCount=inSec.length-orgCount;
   $('main').innerHTML=
     '<div class="page-head"><div><h1>'+esc(S.activeNav)+'</h1><div class="eyebrow">暖新 / PUBLIC RESOURCE LIBRARY</div></div></div>'+
-    '<div class="banner"><b>钉钉链接目录</b>　文件与视频存放在<b>钉钉云盘</b>，本页只提供<b>检索与信息更新</b>，钉钉链接条目不把文件本体放在 GitHub。搜索到资料后点「↗ 前往钉钉下载」，跳转到该资料的钉钉分享链接，在钉钉页面预览或下载。<br>链接能否打开、是否需要登录或提取码、是否在海外可访问，均由<b>钉钉侧的分享权限</b>决定；本页的上架与信息更新需要该 GitHub 仓库的写权限，由 GitHub 服务端强制校验。<br><b>匿名访问实测提醒</b>　当前链接在未登录状态下会先跳到<b>钉钉登录页</b>；没有钉钉账号或不在分享范围内的访客可能无法直接下载。请确认钉钉侧已设为「公开链接 + 允许下载」，必要时改用钉盘<b>普通上传文件</b>生成的外链地址。<br><b>分享范围标记</b>　本板块共 <b>'+inSec.length+'</b> 条：其中 <b>'+orgCount+'</b> 条（客户返图 / 产品ID图）登记为「仅组织内」，列表带紫色标签，需要组织内钉钉账号；其余 <b>'+pubCount+'</b> 条登记为「公开链接」。这只是清单登记信息，<b>不改变钉钉侧的真实权限</b>。<br>搜索与筛选只在左侧当前板块内生效，跨板块查找请先切换导航。</div>'+
-    '<div class="banner warn"><b>链接有效期与巡检</b>　钉钉外链可设 7 / 31 / 90 天等有效期，过期即变死链；静态页面<b>无法自动检测钉钉侧状态</b>，需要管理员在「管理上架 → 钉钉链接」里定期校验并更新。当前有 <b>'+care+'</b> 条待补链接 / 待校验 / 即将失效 / 已失效，其中「待校验」只表示<b>登记表未提供校验记录</b>，不代表链接已失效。<br>本批链接由钉钉链接登记模板导入，模板未填写有效期、负责人与最后校验日期，故统一显示「钉钉 待校验」；请管理员在钉钉侧实测后逐条点「标记已校验」。<br><b>权限换手提醒：</b>公开链接一旦被转发，任何拿到链接的人都能打开，本页无法按客户分级、也无法回收或记录下载。</div>'+
+    '<div class="banner"><b>钉钉链接目录</b>　文件与视频存放在<b>钉钉云盘</b>，本页只提供<b>检索与信息更新</b>，钉钉链接条目不把文件本体放在 GitHub。搜索到资料后点「↗ 前往钉钉下载」，跳转到该资料的钉钉分享链接，在钉钉页面预览或下载。<br>链接能否打开、是否需要登录或提取码、是否在海外可访问，均由<b>钉钉侧的分享权限</b>决定；本页为<b>只读访客目录</b>：任何访客都无法上架、修改或删除资料；资料变更只由经授权的管理员完成。<br><b>匿名访问实测提醒</b>　当前链接在未登录状态下会先跳到<b>钉钉登录页</b>；没有钉钉账号或不在分享范围内的访客可能无法直接下载。请确认钉钉侧已设为「公开链接 + 允许下载」，必要时改用钉盘<b>普通上传文件</b>生成的外链地址。<br><b>分享范围标记</b>　本板块共 <b>'+inSec.length+'</b> 条：其中 <b>'+orgCount+'</b> 条（客户返图 / 产品ID图）登记为「仅组织内」，列表带紫色标签，需要组织内钉钉账号；其余 <b>'+pubCount+'</b> 条登记为「公开链接」。这只是清单登记信息，<b>不改变钉钉侧的真实权限</b>。<br>搜索与筛选只在左侧当前板块内生效，跨板块查找请先切换导航。</div>'+
+    '<div class="banner warn"><b>链接有效期与巡检</b>　钉钉外链可设 7 / 31 / 90 天等有效期，过期即变死链；静态页面<b>无法自动检测钉钉侧状态</b>，需要授权管理员定期校验并更新。当前有 <b>'+care+'</b> 条待补链接 / 待校验 / 即将失效 / 已失效，其中「待校验」只表示<b>登记表未提供校验记录</b>，不代表链接已失效。<br>本批链接由钉钉链接登记模板导入，模板未填写有效期、负责人与最后校验日期，故统一显示「钉钉 待校验」；请授权管理员在钉钉侧实测后逐条校验。<br><b>权限换手提醒：</b>公开链接一旦被转发，任何拿到链接的人都能打开，本页无法按客户分级、也无法回收或记录下载。</div>'+
     (S.loadError?'<div class="banner warn"><b>清单读取失败：</b>'+esc(S.loadError)+'　<button class="secondary mini" onclick="loadData(false)">重试</button>　若是用本地文件方式打开，请改用 GitHub Pages 网址访问。</div>':'')+
-    (S.items.some(function(r){return r.demo})?'<div class="banner warn"><b>当前含演示条目</b>　标记为「示例」的资料仅用于展示下载与播放效果，请在「管理上架」中替换为你自己的文件；暂未上传资料的分类点开显示为空属正常现象。</div>':'')+
+    (S.items.some(function(r){return r.demo})?'<div class="banner warn"><b>当前含演示条目</b>　标记为「示例」的资料仅用于展示下载与播放效果，请联系资料管理员替换；暂未上传资料的分类点开显示为空属正常现象。</div>':'')+
     '<div class="stats"><div class="stat"><span>资料总数</span><b>'+S.items.length+'</b></div>'+
     '<div class="stat"><span>钉钉下载链接</span><b>'+downloads+'</b></div>'+
     '<div class="stat"><span>视频资料</span><b>'+videos+'</b></div>'+
@@ -450,7 +441,7 @@ function openDetail(id){
       (repo?'<a class="dlbtn secondary" href="'+esc(repo)+'" download="'+esc(r.fileName||'')+'" target="_blank" rel="noopener">↓ '+(d?'从本仓库下载（试点）':'下载文件')+'</a>':'')+
       (d||repo?'<button class="secondary" onclick="copyLink(\''+esc(r.id)+'\')">'+(d?'复制钉钉链接':'复制文件链接')+'</button>':'')+
       '<button class="secondary" onclick="closeModal()">关闭</button></div>'+
-    '<div class="hint">'+(d?'跳转后的访问权限由钉钉侧决定；本页不记录下载、不校验链接是否仍然有效，链接失效请到「管理上架 → 钉钉链接」更新。':'该条目尚未配置钉钉分享链接，当前使用仓库内文件作试点下载；补齐钉钉链接后会优先跳转钉钉。')+'</div>';
+    '<div class="hint">'+(d?'跳转后的访问权限由钉钉侧决定；本页不记录下载、不校验链接是否仍然有效，链接失效请联系资料管理员更新。':'该条目尚未配置钉钉分享链接，当前使用仓库内文件作试点下载；补齐钉钉链接后会优先跳转钉钉。')+'</div>';
   $('modal').classList.add('show');
 }
 function copyLink(id){
@@ -459,37 +450,81 @@ function copyLink(id){
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(abs).then(function(){toast('链接已复制')},function(){toast('复制失败，请手动复制：'+abs)})}else toast('请手动复制：'+abs);
 }
 
-/* ============ 管理面板 ============ */
-function toggleAdmin(){S.view=(S.view==='admin'?'library':'admin');render()}
-function setAdminTab(t){S.adminTab=t;renderAdmin()}
+/* ============ 管理面板（V1.6 授权门禁） ============
+   公开目录默认纯访客只读；仅 ?admin=1 才出现管理入口，且必须先向 GitHub
+   验证令牌身份 + 仓库 push 权限才能看到管理界面。真正的权限边界在 GitHub 服务端，
+   前端门禁只负责不向访客暴露管理界面与写操作。 */
+function toggleAdmin(){
+  if(!ADMIN_GATE)return;
+  S.view=(S.view==='admin'?'library':'admin');
+  render();
+}
+function setAdminTab(t){if(!S.isAdmin||!ADMIN_GATE)return;S.adminTab=t;renderAdmin()}
 function render(){
   renderNav();
-  $('adminBtn').textContent=S.view==='admin'?'← 返回目录':'⚙ 管理上架';
-  $('visitorBadge').textContent=S.view==='admin'?'管理模式':'访客 · 可查询下载';
-  if(S.view==='admin')renderAdmin();else renderLibrary();
+  $('adminBtn').style.display=ADMIN_GATE?'':'none';
+  $('adminBtn').textContent=(S.view==='admin')?'← 返回目录':(S.isAdmin?'⚙ 管理上架':'🔑 管理员验证');
+  $('visitorBadge').textContent=(S.view==='admin'&&S.isAdmin)?('管理模式 · '+S.adminLogin):'访客 · 可查询下载';
+  if(S.view==='admin'&&ADMIN_GATE&&S.isAdmin)renderAdmin();
+  else if(S.view==='admin'&&ADMIN_GATE)renderGate();
+  else renderLibrary();
+}
+function renderGate(){
+  $('main').innerHTML='<div class="page-head"><div><h1>管理员验证</h1><div class="eyebrow">ADMIN SIGN-IN · 仅授权账号</div></div></div>'+
+    '<div class="banner"><b>公开目录为只读访客模式</b>　访客只能检索、查看资料信息并跳转钉钉下载，无法上架、修改或删除任何内容。<br>管理端需验证你的 GitHub 身份，并确认该账号<b>具备本仓库的写权限（push）</b>。授权名单由仓库所有者在 GitHub → Settings → Collaborators 维护，前端不内置任何账号。</div>'+
+    '<section class="panel"><div class="section-title">使用本人 GitHub 访问令牌验证</div>'+
+    '<div class="hint">在 GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens 生成令牌：Repository access 选本仓库，Permissions 勾选 <b>Contents: Read and write</b>。令牌只保存在你当前浏览器，不写入仓库、不上传服务器。</div>'+
+    '<div class="patrow" style="margin:10px 0"><input class="field" type="password" id="gatePat" placeholder="github_pat_…" autocomplete="off"><button onclick="verifyAdmin()">验证并进入</button></div>'+
+    '<div id="gateNotice" class="hint"></div>'+
+    '<div class="hint" style="margin-top:12px">验证失败通常因为：令牌无效 / 已过期、账号不是本仓库协作者、或令牌未授予 Contents 写权限。<br>验证通过后点右上角「⚙ 管理上架」；用完请点「清除令牌并退出」。</div></section>';
+}
+function verifyAdmin(){
+  var v=$('gatePat')?$('gatePat').value.trim():'';
+  if(!v){setNotice('gateNotice','请输入 GitHub 访问令牌',false);return}
+  setNotice('gateNotice','正在向 GitHub 验证身份与仓库权限…',true);
+  var H={'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Authorization':'Bearer '+v};
+  var who='';
+  fetch('https://api.github.com/user',{headers:H}).then(function(r){
+    return r.json().then(function(j){if(!r.ok)throw new Error(j.message||('HTTP '+r.status));return j});
+  }).then(function(me){
+    who=me.login||'未知账号';
+    return fetch(API,{headers:H}).then(function(r){
+      return r.json().then(function(j){if(!r.ok)throw new Error(j.message||('HTTP '+r.status));return j});
+    });
+  }).then(function(repo){
+    if(!repo.permissions||!repo.permissions.push)throw new Error('账号 '+who+' 对本仓库没有写权限，请联系仓库所有者添加为协作者');
+    try{localStorage.setItem(PAT_KEY,v)}catch(e){}
+    S.isAdmin=true;S.adminLogin=who;
+    if($('gatePat'))$('gatePat').value='';
+    render();toast('已验证管理员：'+who);
+  }).catch(function(e){S.isAdmin=false;S.adminLogin='';setNotice('gateNotice','验证失败：'+(e.message||'未知错误'),false)});
+}
+function logoutAdmin(){
+  try{localStorage.removeItem(PAT_KEY)}catch(e){}
+  S.isAdmin=false;S.adminLogin='';S.view='library';render();toast('已退出管理模式');
 }
 function renderAdmin(){
-  var tabs=[['connect','连接 GitHub'],['add','上架资料'],['ding','钉钉链接'],['scan','仓库文件'],['data','清单管理']];
-  $('main').innerHTML='<div class="page-head"><div><h1>管理上架</h1><div class="eyebrow">ADMINISTRATION · 需要仓库写权限</div></div></div>'+
-    '<div class="banner warn"><b>权限说明</b>　此页的写操作直接调用 GitHub API，令牌只保存在你当前浏览器，不会写入仓库或上传到任何服务器。没有令牌的访客无法提交，即使修改网页源码也绕不过 GitHub 的服务端校验。<br>请勿在公用电脑保存令牌；令牌建议只授予本仓库 Contents 读写权限。</div>'+
+  if(!S.isAdmin||!ADMIN_GATE){renderGate();return}
+  var tabs=[['connect','连接 GitHub'],['add','上架资料'],['ding','钉钉链接'],['data','清单管理']];
+  $('main').innerHTML='<div class="page-head"><div><h1>管理上架</h1><div class="eyebrow">ADMINISTRATION · '+esc(S.adminLogin)+' · 已验证仓库写权限</div></div></div>'+
+    '<div class="banner warn"><b>权限说明</b>　写操作直接调用 GitHub API，由 GitHub 服务端按令牌所属账号校验；访客即使打开本页源码也无法提交。令牌仅存于你当前浏览器。<br>请勿在公用电脑保存令牌；离开时点「清除令牌并退出」。</div>'+
     '<section class="panel"><div class="tabs">'+tabs.map(function(t){return '<button class="tab '+(S.adminTab===t[0]?'active':'')+'" onclick="setAdminTab(\''+t[0]+'\')">'+t[1]+'</button>'}).join('')+'</div><div id="adminBody"></div></section>';
   if(S.adminTab==='connect')renderConnect();
   else if(S.adminTab==='add')renderAdd();
   else if(S.adminTab==='ding')renderDing();
-  else if(S.adminTab==='scan')renderScan();
   else renderData();
 }
 function renderConnect(){
   var has=!!pat();
   $('adminBody').innerHTML='<div class="section-title">1 · 保存访问令牌（仅管理员需要）</div>'+
-    '<div class="hint">到 GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens 创建令牌，Repository access 选本仓库，Permissions 勾选 <b>Contents: Read and write</b>。其他人不需要令牌。</div>'+
+    '<div class="hint">到 GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens 创建令牌，Repository access 选本仓库，Permissions 勾选 <b>Contents: Read and write</b>。访客不需要、也不应持有令牌。</div>'+
     '<div class="patrow" style="margin:10px 0"><input class="field" type="password" id="patInput" placeholder="github_pat_… （留空并点清除可移除）" autocomplete="off">'+
-    '<button onclick="savePat()">保存令牌</button><button class="secondary" onclick="clearPat()">清除</button><button class="secondary" onclick="testPat()">测试连接</button></div>'+
+    '<button onclick="savePat()">保存令牌</button><button class="secondary" onclick="testPat()">测试连接</button><button class="secondary" onclick="logoutAdmin()">清除令牌并退出</button></div>'+
     '<div class="hint">当前状态：'+(has?'<span class="conn-ok">已在本机保存令牌</span>':'<span class="conn-no">未保存令牌（只读模式）</span>')+'</div><div id="patNotice" class="hint"></div>'+
     '<div class="section-title">2 · 上架后的生效时间</div>'+
     '<div class="hint">提交会立即写入仓库，但 GitHub Pages 通常需要 1–2 分钟重新构建。提交成功后回到目录点「↻ 刷新清单」，或稍后重新打开网址即可看到全网最新版。</div>'+
     '<div class="section-title">3 · 存储已迁至钉钉云盘（V1.3）</div>'+
-    '<div class="hint">大文件与视频<b>不再上传到 GitHub</b>：在钉钉钉盘里上传文件 →「… → 获取分享链接 / 外链分享」→ 设为<b>公开（无需密码）+ 允许下载</b>并设置有效期 → 回本页「钉钉链接」登记到对应条目。<br>钉钉外链有效期常见为 7 / 31 / 90 天，过期需重新生成并更新清单；仓库内现存的 8 个试点文件是历史遗留，可随时下架。<br>钉钉侧要求认证企业才能创建外链，普通上传文件才支持链接分享，在线文档 / 表格不支持。海外访客能否打开请务必先实测。</div>';
+    '<div class="hint">大文件与视频<b>不再上传到 GitHub</b>：在钉钉钉盘里上传文件 →「… → 获取分享链接 / 外链分享」→ 设为<b>公开（无需密码）+ 允许下载</b>并设置有效期 → 回本页「钉钉链接」登记到对应条目。<br>钉钉外链有效期常见为 7 / 31 / 90 天，过期需重新生成并更新清单；V1.6 起仓库内已<b>彻底删除 assets/ 历史试点文件</b>，GitHub 只保留检索目录，不再存放任何资料本体。<br>钉钉侧要求认证企业才能创建外链，普通上传文件才支持链接分享，在线文档 / 表格不支持。海外访客能否打开请务必先实测。</div>';
   if(has)$('patInput').placeholder='已保存令牌（输入新值可覆盖）';
 }
 function savePat(){
@@ -498,7 +533,7 @@ function savePat(){
   try{localStorage.setItem(PAT_KEY,v)}catch(e){setNotice('patNotice','浏览器拒绝保存：'+e.message,false);return}
   $('patInput').value='';setNotice('patNotice','已保存到本机浏览器。可点「测试连接」验证权限。',true);
 }
-function clearPat(){try{localStorage.removeItem(PAT_KEY)}catch(e){}renderConnect();setNotice('patNotice','已清除本机令牌',true)}
+function clearPat(){logoutAdmin()}
 function testPat(){
   if(!pat()){setNotice('patNotice','请先保存令牌',false);return}
   setNotice('patNotice','正在验证…',true);
@@ -519,8 +554,7 @@ function renderAdd(){
     '<div><label class="field-label">分享范围</label><select class="field" id="aScope">'+DING_SCOPES.map(function(x){return '<option>'+esc(x)+'</option>'}).join('')+'</select></div>'+
     '<div><label class="field-label">链接有效期</label><input class="field" id="aExpiry" type="date"></div>'+
     '<div><label class="field-label">链接负责人</label><input class="field" id="aOwner" placeholder="姓名 / 邮箱"></div>'+
-    '<div class="full"><label class="field-label">仓库文件地址（可选 · 试点保留；不填则只走钉钉链接）</label><input class="field" id="aUrl" placeholder="assets/… 或 https://…"></div>'+
-    '<div class="full"><label class="field-label">或直传小文件（≤ 1 MB；仅用于试点，正式资料请放钉钉）</label><input class="field" type="file" id="aFile" onchange="onPickFile()"></div>'+
+    '<div class="full"><div class="hint" style="margin:0">V1.6 起仓库不再存放任何资料文件，上架只需填写钉钉分享链接；文件与视频本体全部放钉钉云盘。</div></div>'+
     '<div><label class="field-label">来源地址（可选）</label><input class="field" id="aSource" placeholder="https://…"></div>'+
     '<div><label class="field-label">来源等级（可选）</label><select class="field" id="aLevel"><option>未分级</option><option>P1 官方</option><option>P2 权威</option><option>P3 行业</option><option>P4 待核</option></select></div>'+
     '<div><label class="field-label">采集日期</label><input class="field" id="aDate" type="date" value="'+todayStr()+'"></div>'+
@@ -531,34 +565,25 @@ function renderAdd(){
 }
 function catOptions(n){return catsFor(n).map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>'}).join('')}
 function onSectionChange(){var n=$('aSection').value,c=$('aCat');if(c)c.innerHTML=catOptions(n)}
-function onPickFile(){
-  var f=$('aFile').files[0];if(!f)return;
-  if(f.size>1024*1024){setNotice('addNotice','文件 '+sizeText(f.size)+' 超过 1 MB，接口不支持直传。请改用「仓库文件」页的 GitHub 网页上传入口，再把路径填入「文件地址」。',false);$('aFile').value='';return}
-  $('aUrl').value=CFG.assetDir+'/'+safeName(f.name);
-  if(!$('aFileName').value)$('aFileName').value=f.name;
-  setNotice('addNotice','已选择 '+f.name+'（'+sizeText(f.size)+'），提交时将一并上传到仓库。',true);
-}
+/* V1.6 已移除仓库直传：assets/ 已删除，资料本体只放钉钉 */
 function submitAdd(){
   if(S.busy)return;
-  var title=$('aTitle').value.trim(),url=$('aUrl').value.trim(),f=$('aFile').files[0],ding=$('aDingUrl').value.trim();
+  if(!S.isAdmin){setNotice('addNotice','未通过管理员验证，禁止上架',false);return}
+  var title=$('aTitle').value.trim(),ding=$('aDingUrl').value.trim();
   if(!title){setNotice('addNotice','请填写资料名称',false);return}
-  if(!ding&&!url&&!f){setNotice('addNotice','请填写钉钉分享链接，或填写仓库文件地址 / 选择本地文件',false);return}
-  if(ding&&!/^https?:\/\//i.test(safeUrl(ding))){setNotice('addNotice','钉钉分享链接必须是 https:// 开头的完整地址',false);return}
-  if(!pat()){setNotice('addNotice','请先在「连接 GitHub」保存令牌；或到「清单管理」导出 JSON 手动提交。',false);return}
+  if(!ding){setNotice('addNotice','请填写钉钉分享链接（仓库不再存放资料文件）',false);return}
+  if(!/^https?:\/\//i.test(safeUrl(ding))){setNotice('addNotice','钉钉分享链接必须是 https:// 开头的完整地址',false);return}
   S.busy=true;$('addBtn').disabled=true;setNotice('addNotice','正在提交…',true);
-  var step=f?uploadAsset(f):Promise.resolve(null);
-  step.then(function(uploaded){
-    var finalUrl=uploaded||url;
-    if(finalUrl&&!safeUrl(finalUrl))throw new Error('文件地址不合法（只允许 http(s) 链接或仓库相对路径，且不能含路径穿越）');
+  Promise.resolve().then(function(){
     var sec=$('aSection').value,cat=$('aCat').value;
     if(catsFor(sec).indexOf(cat)<0)throw new Error('分类不属于该板块，请重新选择');
     var r={id:nextId(),title:title,section:sec,category:cat,
-      type:$('aType').value,url:finalUrl,fileName:$('aFileName').value.trim()||(finalUrl?finalUrl.split('/').pop():''),
+      type:$('aType').value,url:'',fileName:$('aFileName').value.trim(),
       dingUrl:ding,dingPath:$('aDingPath').value.trim(),shareScope:$('aScope').value,
       linkExpiry:$('aExpiry').value||'',linkOwner:$('aOwner').value.trim(),
-      lastChecked:ding?todayStr():'',linkStatus:'',storage:ding?'dingtalk':(finalUrl?'github':'external'),
+      lastChecked:todayStr(),linkStatus:'',storage:'dingtalk',
       source:$('aSource').value.trim(),level:$('aLevel').value,date:$('aDate').value||todayStr(),
-      description:$('aDesc').value.trim(),size:f?f.size:0,tags:[]};
+      description:$('aDesc').value.trim(),size:0,tags:[]};
     var items=[r].concat(S.items);
     return commitData(items,'docs: 上架资料 '+r.id+' '+r.title).then(function(){S.items=items;renderAdd();setNotice('addNotice','已提交 '+r.id+'。GitHub Pages 约 1–2 分钟后全网可见，可回目录点「↻ 刷新清单」。',true);toast('上架成功：'+r.title)});
   }).catch(function(e){setNotice('addNotice','提交失败：'+(e.message||'未知错误'),false)}).then(function(){S.busy=false;var b=$('addBtn');if(b)b.disabled=false});
@@ -710,61 +735,11 @@ function exportLinkTemplate(){
   toast('已导出 CSV，填好钉钉链接后可批量粘贴回来');
 }
 
-function renderScan(){
-  $('adminBody').innerHTML='<div class="section-title">扫描仓库 '+esc(CFG.assetDir)+'/ 目录</div>'+
-    '<div class="hint"><b>V1.3 起文件主要存放在钉钉云盘，此页仅用于维护历史试点文件。</b>　适合先在 GitHub 网页端拖拽上传文件/视频，再回到这里一键登记到清单。<b>支持任意层子目录与中文 / 空格 / 特殊字符文件名</b>；扫描读取公开仓库内容，不需要令牌（匿名接口有速率限制）。</div>'+
-    '<div class="hint">登记归属板块：<b>'+esc(S.activeNav)+'</b>（可返回目录切换板块）；请在每行选择该板块下的分类后再「加入清单」。</div>'+
-    '<div class="actions" style="margin:10px 0"><button onclick="scanAssets()" id="scanBtn">↻ 扫描仓库文件</button><a class="dlbtn secondary" href="'+UPLOAD_URL+'" target="_blank" rel="noopener">↗ 去 GitHub 上传文件</a></div>'+
-    '<div id="scanNotice" class="hint"></div><div id="scanList"></div>';
-  if(S.scan.length)drawScan();
-}
-function scanAssets(){
-  setNotice('scanNotice','正在递归读取仓库 '+CFG.assetDir+'/ 及所有子目录…',true);$('scanBtn').disabled=true;
-  ghTree().then(function(j){
-    var prefix=CFG.assetDir+'/';
-    var arr=(j.tree||[]).filter(function(x){
-      return x.type==='blob'&&x.path&&x.path.indexOf(prefix)===0;
-    });
-    S.scan=arr.map(function(x){
-      var rel=x.path.slice(prefix.length);
-      return {name:rel.split('/').pop(),rel:rel,path:x.path,size:x.size||0};
-    }).filter(function(f){
-      return !/^README\.md$/i.test(f.rel)&&!/^\./.test(f.rel)&&f.name.indexOf('.')!==0;
-    });
-    setNotice('scanNotice','发现 '+S.scan.length+' 个文件（含子目录）'+(j.truncated?' · 仓库文件过多，结果可能被截断，请分批登记':''),true);
-    drawScan();
-  }).catch(function(e){setNotice('scanNotice','扫描失败：'+(e.message||'未知错误'),false)}).then(function(){var b=$('scanBtn');if(b)b.disabled=false});
-}
-function drawScan(){
-  var known={};S.items.forEach(function(r){known[String(r.url).replace(/^\.?\//,'')]=true});
-  $('scanList').innerHTML=S.scan.map(function(f,i){
-    var used=!!known[f.path],cs=catsFor(S.activeNav);
-    var vid=/\.(mp4|webm|ogg|mov|m4v)$/i.test(f.name);
-    var def=vid&&cs.indexOf('宣传视频')>=0?'宣传视频':cs[0];
-    return '<div class="fileline"><span class="grow"><b>'+esc(f.rel||f.name)+'</b> <span class="inline-note">'+esc(sizeText(f.size))+'</span></span>'+
-      (used?'<span class="tag published">已登记</span>':'<span class="tag draft">未登记</span>')+
-      (used?'':'<select class="field" id="scanCat'+i+'" style="width:auto;min-width:120px;flex:0 0 auto">'+cs.map(function(c){return '<option'+(c===def?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select><button class="secondary mini" onclick="addScanned('+i+')">加入清单</button>')+
-      '<a class="dlbtn secondary" style="padding:6px 10px;font-size:11px" href="'+esc(fileHref(f.path))+'" target="_blank" rel="noopener">预览 / 下载</a></div>';
-  }).join('');
-}
-function addScanned(i){
-  var f=S.scan[i];if(!f)return;
-  if(!pat()){setNotice('scanNotice','需要令牌才能写回清单；可到「清单管理」导出 JSON 手动提交。',false);return}
-  var vid=/\.(mp4|webm|ogg|mov|m4v)$/i.test(f.name);
-  var sec=SECTIONS.indexOf(S.activeNav)>=0?S.activeNav:SECTIONS[0],cs=catsFor(sec);
-  var sel=$('scanCat'+i),cat=sel?sel.value:'';
-  if(cs.indexOf(cat)<0)cat=cs[0];
-  var r={id:nextId(),title:f.name.replace(/\.[^.\/]+$/,'').replace(/^\d+[a-z0-9]*_/,''),section:sec,category:cat,
-    type:vid?'video':'file',url:f.path,fileName:f.name,source:'',level:'未分级',date:todayStr(),description:'',size:f.size,tags:[]};
-  var items=[r].concat(S.items);
-  setNotice('scanNotice','正在写回清单…',true);
-  commitData(items,'docs: 登记仓库文件 '+f.name).then(function(){S.items=items;setNotice('scanNotice','已登记 '+f.name+' 到「'+sec+' / '+cat+'」，约 1–2 分钟后全网可见。',true);drawScan();renderNav()}).catch(function(e){setNotice('scanNotice','写回失败：'+(e.message||'未知错误'),false)});
-}
 function renderData(){
   $('adminBody').innerHTML='<div class="section-title">清单导出与条目维护</div>'+
     '<div class="hint">清单文件：<span class="codebox">'+esc(CFG.dataPath)+'</span>　当前 '+S.items.length+' 条 · 更新于 '+esc(S.updatedAt||'未知')+'</div>'+
     '<div class="actions" style="margin:10px 0"><button class="secondary" onclick="exportData()">↓ 导出清单 JSON</button><button class="secondary" onclick="exportLinkTemplate()">↓ 导出钉钉链接登记 CSV</button><button class="secondary" onclick="loadData(false)">↻ 重新读取线上清单</button></div>'+
-    '<div class="section-title">删除条目</div><div class="hint">删除只移除清单记录，不会删除仓库里的原文件；删除后需等待 Pages 重新构建。</div>'+
+    '<div class="section-title">删除条目</div><div class="hint">删除只移除清单记录，不会删除钉钉云盘里的原文件；删除后需等待 Pages 重新构建。</div>'+
     '<div style="margin-top:8px">'+S.items.map(function(r){return '<div class="fileline"><span class="grow">'+esc(r.id)+' · '+esc(r.title)+'</span><button class="danger mini" onclick="delItem(\''+esc(r.id)+'\')">删除</button></div>'}).join('')+'</div>'+
     '<div id="dataNotice" class="hint" style="margin-top:8px"></div>';
 }
