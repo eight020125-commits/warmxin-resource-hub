@@ -150,7 +150,7 @@ td input[type=checkbox]{width:16px;height:16px;accent-color:var(--navy)}
   <div class="top">
     <div class="brand"><div class="logo">暖</div><div><strong>暖新</strong><small>PUBLIC RESOURCE LIBRARY</small></div></div>
     <div class="topright">
-      <span class="version">V1.3 · 钉钉链接目录</span>
+      <span class="version">V1.4 · 钉钉链接目录</span>
       <span class="rolebadge" id="visitorBadge">访客 · 可查询下载</span>
       <button class="secondary" onclick="toggleAdmin()" id="adminBtn">⚙ 管理上架</button>
     </div>
@@ -220,6 +220,12 @@ function sizeText(n){if(!n&&n!==0)return '';return n>=1048576?(n/1048576).toFixe
    文件本体存放钉钉云盘；本页只存「分享链接 + 元数据」。
    钉钉外链有有效期，静态页无法自动探测钉钉侧状态，靠人工巡检字段维护。 */
 var DING_SCOPES=['待确认','公开链接（无需登录）','需密码 / 提取码','仅组织内'];
+/* 登记表里的分享范围可能写平台预设之外的值（例如「确认」）：原样保留，避免逐条保存时被下拉覆盖 */
+function scopeOptions(cur){
+  var list=DING_SCOPES.slice();
+  if(cur&&list.indexOf(cur)<0)list.unshift(cur);
+  return list.map(function(x){return '<option'+(x===cur?' selected':'')+'>'+esc(x)+'</option>'}).join('');
+}
 function dingHref(r){var u=safeUrl(r&&r.dingUrl);return /^https?:\/\//i.test(u)?u:''}
 function repoHref(r){return fileHref(r&&r.url)}
 function isDing(r){return !!dingHref(r)}
@@ -306,7 +312,12 @@ function loadData(silent){
 function scopeItems(){return S.items.filter(function(r){return r.section===S.activeNav})}
 function filtered(){
   var list=scopeItems(),q=S.f.q.trim().toLowerCase();
-  if(q)list=list.filter(function(r){return [r.id,r.title,r.category,r.section,r.description,r.fileName,r.dingUrl,r.dingPath,r.linkOwner,(r.tags||[]).join(' ')].join(' ').toLowerCase().indexOf(q)>=0});
+  if(q)list=list.filter(function(r){
+    var hay=[r.id,r.title,r.category,r.section,r.description,r.fileName,r.dingPath,r.linkOwner,(r.tags||[]).join(' ')].join(' ').toLowerCase();
+    /* 钉钉外链含随机字符，不参与普通关键词搜索（例如搜 X7 不应命中链接里的 X7）；粘贴完整链接时仍可匹配 */
+    if(/^https?:|nodes\//i.test(q))hay+=' '+String(r.dingUrl||'').toLowerCase();
+    return hay.indexOf(q)>=0;
+  });
   if(S.f.cat!=='全部')list=list.filter(function(r){return r.category===S.f.cat});
   if(S.f.type!=='全部')list=list.filter(function(r){
     if(S.f.type==='video')return isVideo(r);
@@ -378,8 +389,8 @@ function renderLibrary(){
   var care=S.items.filter(linkNeedsCare).length;
   $('main').innerHTML=
     '<div class="page-head"><div><h1>'+esc(S.activeNav)+'</h1><div class="eyebrow">暖新 / PUBLIC RESOURCE LIBRARY</div></div></div>'+
-    '<div class="banner"><b>钉钉链接目录</b>　文件与视频存放在<b>钉钉云盘</b>，本页只提供<b>检索与信息更新</b>，不存储任何文件。搜索到资料后点「↗ 前往钉钉下载」，跳转到该资料的钉钉分享链接，在钉钉页面预览或下载。<br>链接能否打开、是否需要登录或提取码、是否在海外可访问，均由<b>钉钉侧的分享权限</b>决定；本页的上架与信息更新需要该 GitHub 仓库的写权限，由 GitHub 服务端强制校验。<br>搜索与筛选只在左侧当前板块内生效，跨板块查找请先切换导航。</div>'+
-    '<div class="banner warn"><b>链接有效期与巡检</b>　钉钉外链可设 7 / 31 / 90 天等有效期，过期即变死链；静态页面<b>无法自动检测钉钉侧状态</b>，需要管理员在「管理上架 → 钉钉链接」里定期校验并更新。当前有 <b>'+care+'</b> 条待补链接 / 待校验 / 即将失效 / 已失效。<br><b>权限换手提醒：</b>公开链接一旦被转发，任何拿到链接的人都能打开，本页无法按客户分级、也无法回收或记录下载。</div>'+
+    '<div class="banner"><b>钉钉链接目录</b>　文件与视频存放在<b>钉钉云盘</b>，本页只提供<b>检索与信息更新</b>，钉钉链接条目不把文件本体放在 GitHub。搜索到资料后点「↗ 前往钉钉下载」，跳转到该资料的钉钉分享链接，在钉钉页面预览或下载。<br>链接能否打开、是否需要登录或提取码、是否在海外可访问，均由<b>钉钉侧的分享权限</b>决定；本页的上架与信息更新需要该 GitHub 仓库的写权限，由 GitHub 服务端强制校验。<br>搜索与筛选只在左侧当前板块内生效，跨板块查找请先切换导航。</div>'+
+    '<div class="banner warn"><b>链接有效期与巡检</b>　钉钉外链可设 7 / 31 / 90 天等有效期，过期即变死链；静态页面<b>无法自动检测钉钉侧状态</b>，需要管理员在「管理上架 → 钉钉链接」里定期校验并更新。当前有 <b>'+care+'</b> 条待补链接 / 待校验 / 即将失效 / 已失效，其中「待校验」只表示<b>登记表未提供校验记录</b>，不代表链接已失效。<br>本批链接由钉钉链接登记模板导入，模板未填写有效期、负责人与最后校验日期，故统一显示「钉钉 待校验」；请管理员在钉钉侧实测后逐条点「标记已校验」。<br><b>权限换手提醒：</b>公开链接一旦被转发，任何拿到链接的人都能打开，本页无法按客户分级、也无法回收或记录下载。</div>'+
     (S.loadError?'<div class="banner warn"><b>清单读取失败：</b>'+esc(S.loadError)+'　<button class="secondary mini" onclick="loadData(false)">重试</button>　若是用本地文件方式打开，请改用 GitHub Pages 网址访问。</div>':'')+
     (S.items.some(function(r){return r.demo})?'<div class="banner warn"><b>当前含演示条目</b>　标记为「示例」的资料仅用于展示下载与播放效果，请在「管理上架」中替换为你自己的文件；暂未上传资料的分类点开显示为空属正常现象。</div>':'')+
     '<div class="stats"><div class="stat"><span>资料总数</span><b>'+S.items.length+'</b></div>'+
@@ -566,7 +577,7 @@ function renderDing(){
         '<div class="full"><input class="field" id="dUrl'+i+'" placeholder="钉钉分享链接 https://…" value="'+esc(r.dingUrl||'')+'"></div>'+
         '<div><input class="field" id="dPath'+i+'" placeholder="钉钉云盘路径（备注）" value="'+esc(r.dingPath||'')+'"></div>'+
         '<div><input class="field" id="dExp'+i+'" type="date" value="'+esc(r.linkExpiry||'')+'"></div>'+
-        '<div><select class="field" id="dScope'+i+'">'+DING_SCOPES.map(function(x){return '<option'+(x===(r.shareScope||'待确认')?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></div>'+
+        '<div><select class="field" id="dScope'+i+'">'+scopeOptions(r.shareScope||'待确认')+'</select></div>'+
         '<div><input class="field" id="dOwner'+i+'" placeholder="链接负责人" value="'+esc(r.linkOwner||'')+'"></div>'+
         '</div><div class="actions" style="margin-top:8px"><button class="mini" onclick="saveDingItem('+i+')">保存本条</button>'+
         '<button class="secondary mini" onclick="markChecked('+i+')">标记已校验</button>'+
