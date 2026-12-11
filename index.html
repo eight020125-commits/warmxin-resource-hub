@@ -150,7 +150,7 @@ td input[type=checkbox]{width:16px;height:16px;accent-color:var(--navy)}
   <div class="top">
     <div class="brand"><div class="logo">暖</div><div><strong>暖新</strong><small>PUBLIC RESOURCE LIBRARY</small></div></div>
     <div class="topright">
-      <span class="version">V1.2 · GitHub 静态目录</span>
+      <span class="version">V1.3 · 钉钉链接目录</span>
       <span class="rolebadge" id="visitorBadge">访客 · 可查询下载</span>
       <button class="secondary" onclick="toggleAdmin()" id="adminBtn">⚙ 管理上架</button>
     </div>
@@ -159,11 +159,11 @@ td input[type=checkbox]{width:16px;height:16px;accent-color:var(--navy)}
     <aside class="sidebar">
       <div class="side-label">NAVIGATION</div>
       <div id="navList"></div>
-      <div class="side-foot">暖新 · 公开资料目录<br>文件托管于 GitHub 仓库<br><span id="sideCount"></span></div>
+      <div class="side-foot">暖新 · 公开检索目录<br>文件与视频存储于钉钉云盘<br>本页只做检索与信息更新<br><span id="sideCount"></span></div>
     </aside>
     <main class="content" id="main"></main>
   </div>
-  <div class="footer">暖新 · 基于 GitHub Pages 的静态资料目录 · 文件由仓库直接提供下载</div>
+  <div class="footer">暖新 · GitHub Pages 检索目录 · 文件存储于钉钉云盘，点击链接跳转下载</div>
 </div>
 <div class="modal" id="modal"><div class="modalbox"><div class="modalhead"><h3 id="modalTitle">资料详情</h3><button class="secondary" onclick="closeModal()">关闭</button></div><div id="modalBody"></div></div></div>
 <div id="toast"></div>
@@ -181,7 +181,7 @@ var RESEARCH_CATS=['暖通','新能源'];
 var CATS_BY_SECTION={'暖通资料':ASSET_CATS,'新能源资料':ASSET_CATS,'市场研究':RESEARCH_CATS};
 function catsFor(n){return CATS_BY_SECTION[n]||ASSET_CATS}
 var S={items:[],updatedAt:'',loadError:'',activeNav:'暖通资料',view:'library',adminTab:'connect',
-        f:{q:'',cat:'全部',type:'全部',sort:'new'},scan:[],busy:false};
+        f:{q:'',cat:'全部',type:'全部',sort:'new',link:'全部'},scan:[],busy:false};
 
 /* ============ 工具 ============ */
 function $(id){return document.getElementById(id)}
@@ -206,14 +206,44 @@ function encodePath(p){
   }).join('/');
 }
 function fileHref(u){var s=safeUrl(u);if(!s)return '';if(/^https?:\/\//i.test(s))return s;return './'+encodePath(s.replace(/^\.?\//,''))}
-function isVideo(r){return r.type==='video'||/\.(mp4|webm|ogg|mov|m4v)(\?|$)/i.test(r.url||'')}
-function iconFor(r){if(isVideo(r))return '▶';var u=String(r.url||'').toLowerCase();if(/\.(png|jpg|jpeg|gif|webp|svg)(\?|$)/.test(u))return '▣';if(/\.pdf(\?|$)/.test(u))return '▤';return r.type==='link'?'↗':'▤'}
+function mediaName(r){return String(r.url||r.fileName||r.dingPath||r.title||'')}
+function isVideo(r){return r.type==='video'||/\.(mp4|webm|ogg|mov|m4v)(\?|$)/i.test(mediaName(r))}
+function iconFor(r){if(isVideo(r))return '▶';var u=mediaName(r).toLowerCase();if(/\.(png|jpg|jpeg|gif|webp|svg)(\?|$)/.test(u))return '▣';if(/\.pdf(\?|$)/.test(u))return '▤';return r.type==='link'||isDing(r)?'↗':'▤'}
 function byId(id){return S.items.find(function(r){return String(r.id)===String(id)})}
 function nextId(){return 'WX-'+Date.now().toString().slice(-8)}
 function safeName(n){return String(n||'file').replace(/[\\\/:*?"<>|\u0000-\u001f]/g,'_').slice(-80)}
 function pat(){try{return localStorage.getItem(PAT_KEY)||''}catch(e){return ''}}
 function setNotice(id,msg,ok){var e=$(id);if(e){e.textContent=msg||'';e.style.color=ok?'#24845d':'#a33b3b'}}
 function sizeText(n){if(!n&&n!==0)return '';return n>=1048576?(n/1048576).toFixed(2)+' MB':(n/1024).toFixed(1)+' KB'}
+
+/* ============ 钉钉链接目录（V1.3） ============
+   文件本体存放钉钉云盘；本页只存「分享链接 + 元数据」。
+   钉钉外链有有效期，静态页无法自动探测钉钉侧状态，靠人工巡检字段维护。 */
+var DING_SCOPES=['待确认','公开链接（无需登录）','需密码 / 提取码','仅组织内'];
+function dingHref(r){var u=safeUrl(r&&r.dingUrl);return /^https?:\/\//i.test(u)?u:''}
+function repoHref(r){return fileHref(r&&r.url)}
+function isDing(r){return !!dingHref(r)}
+function mainHref(r){return dingHref(r)||repoHref(r)}
+function daysUntil(d){
+  if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(d))return null;
+  var t=new Date(d+'T00:00:00'),n=new Date();
+  n=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+  return Math.round((t-n)/86400000);
+}
+function linkState(r){
+  if(!isDing(r))return '未配置';
+  if(r.linkStatus==='已失效')return '已失效';
+  var d=daysUntil(r.linkExpiry);
+  if(d!==null&&d<0)return '已失效';
+  if(d!==null&&d<=7)return '即将失效';
+  if(!r.lastChecked)return '待校验';
+  return '有效';
+}
+function linkPill(r){
+  var st=linkState(r),m={'有效':'published','待校验':'review','即将失效':'review','已失效':'expired','未配置':'draft'};
+  return '<span class="pill '+(m[st]||'draft')+'">'+esc(st==='未配置'?'待补钉钉链接':'钉钉 '+st)+'</span>';
+}
+function linkNeedsCare(r){var st=linkState(r);return st!=='有效'}
 
 /* ============ GitHub API ============ */
 function gh(method,path,body,anon){
@@ -276,12 +306,19 @@ function loadData(silent){
 function scopeItems(){return S.items.filter(function(r){return r.section===S.activeNav})}
 function filtered(){
   var list=scopeItems(),q=S.f.q.trim().toLowerCase();
-  if(q)list=list.filter(function(r){return [r.id,r.title,r.category,r.section,r.description,r.fileName,(r.tags||[]).join(' ')].join(' ').toLowerCase().indexOf(q)>=0});
+  if(q)list=list.filter(function(r){return [r.id,r.title,r.category,r.section,r.description,r.fileName,r.dingUrl,r.dingPath,r.linkOwner,(r.tags||[]).join(' ')].join(' ').toLowerCase().indexOf(q)>=0});
   if(S.f.cat!=='全部')list=list.filter(function(r){return r.category===S.f.cat});
   if(S.f.type!=='全部')list=list.filter(function(r){
     if(S.f.type==='video')return isVideo(r);
-    if(S.f.type==='link')return r.type==='link'||/^https?:/i.test(r.url||'');
+    if(S.f.type==='link')return r.type==='link'||isDing(r)||/^https?:/i.test(r.url||'');
     if(S.f.type==='file')return !isVideo(r)&&r.type!=='link';
+    return true;
+  });
+  if(S.f.link!=='全部')list=list.filter(function(r){
+    var st=linkState(r);
+    if(S.f.link==='ding')return isDing(r);
+    if(S.f.link==='pending')return st==='未配置'||st==='待校验';
+    if(S.f.link==='expiring')return st==='即将失效'||st==='已失效';
     return true;
   });
   list=list.slice();
@@ -299,9 +336,10 @@ function setFilter(k,v){
   }else renderLibrary();
 }
 function pickCat(i){var cats=['全部'].concat(catsFor(S.activeNav));S.f.cat=cats[i]||'全部';renderLibrary()}
-function resetFilters(){S.f={q:'',cat:'全部',type:'全部',sort:'new'};renderLibrary()}
+function setLinkFilter(v){S.f.link=v;renderLibrary()}
+function resetFilters(){S.f={q:'',cat:'全部',type:'全部',sort:'new',link:'全部'};renderLibrary()}
 function uniqueCats(){return catsFor(S.activeNav)}
-function goNav(i){S.activeNav=SECTIONS[i];S.f.cat='全部';S.view='library';render()}
+function goNav(i){S.activeNav=SECTIONS[i];S.f.cat='全部';S.f.link='全部';S.view='library';render()}
 function updateList(){
   var list=filtered(),box=$('resourceList');
   if(box)box.innerHTML=resourceRows(list);
@@ -316,33 +354,36 @@ function renderNav(){
     var c=S.items.filter(function(r){return r.section===n}).length;
     return '<button class="nav '+((S.activeNav===n&&S.view==='library')?'active':'')+'" onclick="goNav('+i+')"><span class="ico">'+icons[i]+'</span>'+esc(n)+' <span class="inline-note">'+c+'</span></button>';
   }).join('');
-  $('sideCount').textContent='共 '+S.items.length+' 条资料 · '+SECTIONS.length+' 个板块'+(S.updatedAt?' · 更新于 '+S.updatedAt:'');
+  $('sideCount').textContent='共 '+S.items.length+' 条资料 · '+SECTIONS.length+' 个板块 · 钉钉链接 '+S.items.filter(isDing).length+' 条'+(S.updatedAt?' · 更新于 '+S.updatedAt:'');
 }
 function resourceRows(list){
   if(!list.length)return '<div class="empty">没有找到匹配资料。试试更换关键词或重置筛选。</div>';
   return list.map(function(r){
-    var href=fileHref(r.url);
+    var ding=isDing(r),repo=repoHref(r);
     return '<div class="resource"><div class="fileicon">'+iconFor(r)+'</div>'+
       '<div class="resource-main"><div class="resource-name">'+esc(r.title)+'</div>'+
-      '<div class="meta">'+esc(r.id)+' · '+esc(r.category||'未分类')+' · '+esc(r.fileName||(href?'链接资料':'无附件'))+'</div>'+
+      '<div class="meta">'+esc(r.id)+' · '+esc(r.category||'未分类')+' · '+esc(r.fileName||'链接资料')+'</div>'+
+      (r.dingPath?'<div class="meta">钉钉路径：'+esc(r.dingPath)+'</div>':'')+
       (r.description?'<div class="meta">'+esc(r.description)+'</div>':'')+'</div>'+
-      '<span class="tag">'+esc(isVideo(r)?'视频':(r.type==='link'?'外链':'文件'))+'</span>'+
-      '<span class="tag '+(href?'published':'draft')+'">'+(href?'可下载':'缺文件')+'</span>'+
+      '<span class="tag">'+(ding?'钉钉云盘':(repo?'仓库直链 · 试点':'无文件'))+'</span>'+
+      linkPill(r)+
       '<span class="date">'+esc(r.date||'')+'</span>'+
-      '<button class="secondary mini" onclick="openDetail(\''+esc(r.id)+'\')">查看 / 下载</button></div>';
+      '<button class="secondary mini" onclick="openDetail(\''+esc(r.id)+'\')">'+(ding?'查看 / 前往钉钉':'查看 / 下载')+'</button></div>';
   }).join('');
 }
 function renderLibrary(){
   var list=filtered(),cats=['全部'].concat(catsFor(S.activeNav));
-  var downloads=S.items.filter(function(r){return !!fileHref(r.url)}).length;
+  var downloads=S.items.filter(isDing).length;
   var videos=S.items.filter(isVideo).length;
+  var care=S.items.filter(linkNeedsCare).length;
   $('main').innerHTML=
     '<div class="page-head"><div><h1>'+esc(S.activeNav)+'</h1><div class="eyebrow">暖新 / PUBLIC RESOURCE LIBRARY</div></div></div>'+
-    '<div class="banner"><b>公开只读目录</b>　所有人无需账号即可搜索、预览、下载文件与视频；上架与删除需要该 GitHub 仓库的写权限，由 GitHub 服务端强制校验。<br>文件直接来自本仓库 '+esc(CFG.assetDir)+'/ 目录（含子目录、中文路径）或公开外链，页面本身不存储文件。<br>搜索与筛选只在左侧当前板块内生效，跨板块查找请先切换导航。</div>'+
+    '<div class="banner"><b>钉钉链接目录</b>　文件与视频存放在<b>钉钉云盘</b>，本页只提供<b>检索与信息更新</b>，不存储任何文件。搜索到资料后点「↗ 前往钉钉下载」，跳转到该资料的钉钉分享链接，在钉钉页面预览或下载。<br>链接能否打开、是否需要登录或提取码、是否在海外可访问，均由<b>钉钉侧的分享权限</b>决定；本页的上架与信息更新需要该 GitHub 仓库的写权限，由 GitHub 服务端强制校验。<br>搜索与筛选只在左侧当前板块内生效，跨板块查找请先切换导航。</div>'+
+    '<div class="banner warn"><b>链接有效期与巡检</b>　钉钉外链可设 7 / 31 / 90 天等有效期，过期即变死链；静态页面<b>无法自动检测钉钉侧状态</b>，需要管理员在「管理上架 → 钉钉链接」里定期校验并更新。当前有 <b>'+care+'</b> 条待补链接 / 待校验 / 即将失效 / 已失效。<br><b>权限换手提醒：</b>公开链接一旦被转发，任何拿到链接的人都能打开，本页无法按客户分级、也无法回收或记录下载。</div>'+
     (S.loadError?'<div class="banner warn"><b>清单读取失败：</b>'+esc(S.loadError)+'　<button class="secondary mini" onclick="loadData(false)">重试</button>　若是用本地文件方式打开，请改用 GitHub Pages 网址访问。</div>':'')+
     (S.items.some(function(r){return r.demo})?'<div class="banner warn"><b>当前含演示条目</b>　标记为「示例」的资料仅用于展示下载与播放效果，请在「管理上架」中替换为你自己的文件；暂未上传资料的分类点开显示为空属正常现象。</div>':'')+
     '<div class="stats"><div class="stat"><span>资料总数</span><b>'+S.items.length+'</b></div>'+
-    '<div class="stat"><span>可下载文件</span><b>'+downloads+'</b></div>'+
+    '<div class="stat"><span>钉钉下载链接</span><b>'+downloads+'</b></div>'+
     '<div class="stat"><span>视频资料</span><b>'+videos+'</b></div>'+
     '<div class="stat warn"><span>检索结果</span><b id="statResult">'+list.length+'</b></div></div>'+
     '<section class="panel"><div class="panel-title"><h2>RESOURCE LIBRARY</h2><span class="tag">资料分类</span></div>'+
@@ -351,7 +392,7 @@ function renderLibrary(){
     '<select class="field" onchange="setFilter(\'type\',this.value)">'+[['全部','全部类型'],['file','文件'],['video','视频'],['link','外链']].map(function(o){return '<option value="'+o[0]+'" '+(S.f.type===o[0]?'selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'+
     '<select class="field" onchange="setFilter(\'cat\',this.value)"><option value="全部">全部分类</option>'+catsFor(S.activeNav).map(function(c){return '<option value="'+esc(c)+'" '+(S.f.cat===c?'selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select>'+
     '<select class="field" onchange="setFilter(\'sort\',this.value)">'+[['new','最新在前'],['old','最早在前'],['name','按名称']].map(function(o){return '<option value="'+o[0]+'" '+(S.f.sort===o[0]?'selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></div>'+
-    '<div class="chips" style="margin-top:2px"><button class="chip" onclick="resetFilters()">重置筛选</button><button class="chip" onclick="loadData(false)">↻ 刷新清单</button></div>'+
+    '<div class="chips" style="margin-top:2px">'+[['全部','全部链接'],['ding','仅钉钉链接'],['pending','链接待更新'],['expiring','即将 / 已失效']].map(function(o){return '<button class="chip '+(S.f.link===o[0]?'active':'')+'" onclick="setLinkFilter(\''+o[0]+'\')">'+esc(o[1])+'</button>'}).join('')+'<button class="chip" onclick="resetFilters()">重置筛选</button><button class="chip" onclick="loadData(false)">↻ 刷新清单</button></div>'+
     '<div class="hint">当前结果：<b id="hintResult">'+list.length+'</b> 项 · 清单更新时间：'+esc(S.updatedAt||'未知')+'</div>'+
     '<div id="resourceList">'+resourceRows(list)+'</div></section>';
 }
@@ -360,35 +401,45 @@ function renderLibrary(){
 function closeModal(){$('modal').classList.remove('show')}
 function openDetail(id){
   var r=byId(id);if(!r)return;
-  var href=fileHref(r.url),u=href.toLowerCase();
+  var d=dingHref(r),repo=repoHref(r),u=repo.toLowerCase();
   var media;
-  if(!href)media='<div class="hint">该条目未配置有效的文件地址，暂时无法下载。</div>';
-  else if(isVideo(r))media='<video controls preload="metadata" src="'+esc(href)+'"></video>';
-  else if(/\.(png|jpg|jpeg|gif|webp|svg)(\?|$)/.test(u))media='<img src="'+esc(href)+'" alt="'+esc(r.title)+'">';
-  else if(/\.pdf(\?|$)/.test(u))media='<iframe src="'+esc(href)+'" title="PDF 预览"></iframe>';
+  if(d)media='<div class="hint" style="margin:0">文件本体存放在<b>钉钉云盘</b>，本页不内嵌钉钉内容。请点击下方「↗ 前往钉钉下载」跳转到钉钉页面预览与下载。<br>若钉钉提示需要登录、提取码或链接已过期，请联系 '+esc(r.linkOwner||'资料管理员')+' 更新链接。</div>';
+  else if(!repo)media='<div class="hint">该条目既没有钉钉分享链接，也没有仓库文件，暂时无法下载。</div>';
+  else if(isVideo(r))media='<video controls preload="metadata" src="'+esc(repo)+'"></video>';
+  else if(/\.(png|jpg|jpeg|gif|webp|svg)(\?|$)/.test(u))media='<img src="'+esc(repo)+'" alt="'+esc(r.title)+'">';
+  else if(/\.pdf(\?|$)/.test(u))media='<iframe src="'+esc(repo)+'" title="PDF 预览"></iframe>';
   else media='<div class="hint">该格式不提供内嵌预览，请点击「下载文件」保存到本地。</div>';
+  var exp=r.linkExpiry||'未设置',dd=daysUntil(r.linkExpiry);
+  if(dd!==null)exp+='（'+(dd<0?'已过期 '+(-dd)+' 天':'剩余 '+dd+' 天')+'）';
   $('modalTitle').textContent='资料详情';
   $('modalBody').innerHTML='<h3 style="margin:6px 0 2px;color:#173f69">'+esc(r.title)+'</h3>'+
-    '<div class="meta">'+esc(r.section||'未分板块')+' · '+esc(r.category||'未分类')+' · '+esc(r.id)+'</div>'+
-    '<div class="kv"><span>采集日期</span><div>'+esc(r.date||'未填')+'</div>'+
+    '<div class="meta">'+esc(r.section||'未分板块')+' · '+esc(r.category||'未分类')+' · '+esc(r.id)+'　'+linkPill(r)+'</div>'+
+    '<div class="kv">'+
+    '<span>存储位置</span><div>'+(d?'钉钉云盘（外链跳转）':(repo?'GitHub 仓库 · 试点保留':'未配置'))+'</div>'+
+    '<span>钉钉路径</span><div>'+esc(r.dingPath||'未填写（仅备注，不是可点击地址）')+'</div>'+
+    '<span>分享范围</span><div>'+esc(r.shareScope||'待确认')+'</div>'+
+    '<span>链接有效期</span><div>'+esc(exp)+'</div>'+
+    '<span>链接负责人</span><div>'+esc(r.linkOwner||'未填写')+'</div>'+
+    '<span>最后校验</span><div>'+esc(r.lastChecked||'未校验')+'</div>'+
+    '<span>钉钉链接</span><div>'+(d?'<span class="codebox" style="display:block">'+esc(r.dingUrl)+'</span>':'未配置')+'</div>'+
+    '<span>仓库地址</span><div>'+(repo?'<span class="codebox" style="display:block">'+esc(r.url)+'</span>':'—')+'</div>'+
+    '<span>采集日期</span><div>'+esc(r.date||'未填')+'</div>'+
     '<span>来源等级</span><div>'+esc(r.level||'未填')+'</div>'+
-    '<span>来源地址</span><div>'+(safeUrl(r.source)?'<a href="'+esc(safeUrl(r.source))+'" target="_blank" rel="noopener">'+esc(r.source)+'</a>':'未填写')+'</div>'+
-    '<span>文件地址</span><div>'+(href?'<span class="codebox" style="display:block">'+esc(r.url)+'</span>':'未配置')+'</div>'+
     '<span>文件大小</span><div>'+esc(r.size?sizeText(r.size):'未提供')+'</div></div>'+
     (r.description?'<div class="notice" style="background:#f5f8fb;color:#45627d">'+esc(r.description).replace(/\n/g,'<br>')+'</div>':'')+
-    '<div class="media"><div class="media-label">文件与视频预览</div><div class="preview">'+media+'</div></div>'+
+    '<div class="media"><div class="media-label">文件与视频</div><div class="preview">'+media+'</div></div>'+
     '<div class="file-actions">'+
-      (href?'<a class="dlbtn" href="'+esc(href)+'" download="'+esc(r.fileName||'')+'" target="_blank" rel="noopener">↓ 下载文件</a>':'')+
-      (href?'<a class="dlbtn secondary" href="'+esc(href)+'" target="_blank" rel="noopener">在新窗口打开</a>':'')+
-      '<button class="secondary" onclick="copyLink(\''+esc(r.id)+'\')">复制文件链接</button>'+
+      (d?'<a class="dlbtn" href="'+esc(d)+'" target="_blank" rel="noopener noreferrer">↗ 前往钉钉下载</a>':'')+
+      (repo?'<a class="dlbtn secondary" href="'+esc(repo)+'" download="'+esc(r.fileName||'')+'" target="_blank" rel="noopener">↓ '+(d?'从本仓库下载（试点）':'下载文件')+'</a>':'')+
+      (d||repo?'<button class="secondary" onclick="copyLink(\''+esc(r.id)+'\')">'+(d?'复制钉钉链接':'复制文件链接')+'</button>':'')+
       '<button class="secondary" onclick="closeModal()">关闭</button></div>'+
-    '<div class="hint">下载链接由 GitHub 仓库直接提供，任何拿到本页网址的人都可以下载该文件。</div>';
+    '<div class="hint">'+(d?'跳转后的访问权限由钉钉侧决定；本页不记录下载、不校验链接是否仍然有效，链接失效请到「管理上架 → 钉钉链接」更新。':'该条目尚未配置钉钉分享链接，当前使用仓库内文件作试点下载；补齐钉钉链接后会优先跳转钉钉。')+'</div>';
   $('modal').classList.add('show');
 }
 function copyLink(id){
-  var r=byId(id);if(!r)return;var href=fileHref(r.url);if(!href){toast('该条目没有文件链接');return}
+  var r=byId(id);if(!r)return;var href=mainHref(r);if(!href){toast('该条目没有可用链接');return}
   var abs=new URL(href,location.href).toString();
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(abs).then(function(){toast('文件链接已复制')},function(){toast('复制失败，请手动复制：'+abs)})}else toast('请手动复制：'+abs);
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(abs).then(function(){toast('链接已复制')},function(){toast('复制失败，请手动复制：'+abs)})}else toast('请手动复制：'+abs);
 }
 
 /* ============ 管理面板 ============ */
@@ -401,12 +452,13 @@ function render(){
   if(S.view==='admin')renderAdmin();else renderLibrary();
 }
 function renderAdmin(){
-  var tabs=[['connect','连接 GitHub'],['add','上架资料'],['scan','仓库文件'],['data','清单管理']];
+  var tabs=[['connect','连接 GitHub'],['add','上架资料'],['ding','钉钉链接'],['scan','仓库文件'],['data','清单管理']];
   $('main').innerHTML='<div class="page-head"><div><h1>管理上架</h1><div class="eyebrow">ADMINISTRATION · 需要仓库写权限</div></div></div>'+
     '<div class="banner warn"><b>权限说明</b>　此页的写操作直接调用 GitHub API，令牌只保存在你当前浏览器，不会写入仓库或上传到任何服务器。没有令牌的访客无法提交，即使修改网页源码也绕不过 GitHub 的服务端校验。<br>请勿在公用电脑保存令牌；令牌建议只授予本仓库 Contents 读写权限。</div>'+
     '<section class="panel"><div class="tabs">'+tabs.map(function(t){return '<button class="tab '+(S.adminTab===t[0]?'active':'')+'" onclick="setAdminTab(\''+t[0]+'\')">'+t[1]+'</button>'}).join('')+'</div><div id="adminBody"></div></section>';
   if(S.adminTab==='connect')renderConnect();
   else if(S.adminTab==='add')renderAdd();
+  else if(S.adminTab==='ding')renderDing();
   else if(S.adminTab==='scan')renderScan();
   else renderData();
 }
@@ -419,9 +471,8 @@ function renderConnect(){
     '<div class="hint">当前状态：'+(has?'<span class="conn-ok">已在本机保存令牌</span>':'<span class="conn-no">未保存令牌（只读模式）</span>')+'</div><div id="patNotice" class="hint"></div>'+
     '<div class="section-title">2 · 上架后的生效时间</div>'+
     '<div class="hint">提交会立即写入仓库，但 GitHub Pages 通常需要 1–2 分钟重新构建。提交成功后回到目录点「↻ 刷新清单」，或稍后重新打开网址即可看到全网最新版。</div>'+
-    '<div class="section-title">3 · 文件体积限制</div>'+
-    '<div class="hint">通过接口直传的文件上限约 1 MB。PDF / 图片通常够用；<b>视频请先在 GitHub 网页端上传到 '+esc(CFG.assetDir)+'/ 目录</b>，或直接粘贴公网视频链接。GitHub 单文件上限 100 MB，仓库建议控制在 1 GB 内。</div>'+
-    '<div style="margin-top:10px"><a class="dlbtn secondary" href="'+UPLOAD_URL+'" target="_blank" rel="noopener">↗ 在 GitHub 网页上传大文件 / 视频</a></div>';
+    '<div class="section-title">3 · 存储已迁至钉钉云盘（V1.3）</div>'+
+    '<div class="hint">大文件与视频<b>不再上传到 GitHub</b>：在钉钉钉盘里上传文件 →「… → 获取分享链接 / 外链分享」→ 设为<b>公开（无需密码）+ 允许下载</b>并设置有效期 → 回本页「钉钉链接」登记到对应条目。<br>钉钉外链有效期常见为 7 / 31 / 90 天，过期需重新生成并更新清单；仓库内现存的 8 个试点文件是历史遗留，可随时下架。<br>钉钉侧要求认证企业才能创建外链，普通上传文件才支持链接分享，在线文档 / 表格不支持。海外访客能否打开请务必先实测。</div>';
   if(has)$('patInput').placeholder='已保存令牌（输入新值可覆盖）';
 }
 function savePat(){
@@ -446,8 +497,13 @@ function renderAdd(){
     '<div><label class="field-label">板块</label><select class="field" id="aSection" onchange="onSectionChange()">'+SECTIONS.map(function(s){return '<option'+(s===S.activeNav?' selected':'')+'>'+esc(s)+'</option>'}).join('')+'</select></div>'+
     '<div><label class="field-label">分类</label><select class="field" id="aCat">'+catOptions(S.activeNav)+'</select></div>'+
     '<div><label class="field-label">类型</label><select class="field" id="aType"><option value="file">文件</option><option value="video">视频</option><option value="link">外链</option></select></div>'+
-    '<div class="full"><label class="field-label">文件地址（仓库相对路径或 https 外链；支持中文与子目录）</label><input class="field" id="aUrl" placeholder="assets/暖通资料/宣传视频/xxx.mp4 或 https://…"></div>'+
-    '<div class="full"><label class="field-label">或直传小文件（≤ 1 MB；选择后自动填入上方地址）</label><input class="field" type="file" id="aFile" onchange="onPickFile()"></div>'+
+    '<div class="full"><label class="field-label">钉钉分享链接 *（在钉盘「获取分享链接」生成，文件和视频本体放钉钉）</label><input class="field" id="aDingUrl" placeholder="https://… 钉钉外链完整地址"></div>'+
+    '<div><label class="field-label">钉钉云盘路径（仅备注，便于定位）</label><input class="field" id="aDingPath" placeholder="暖通资料/04 视频/X7视频/xxx.mp4"></div>'+
+    '<div><label class="field-label">分享范围</label><select class="field" id="aScope">'+DING_SCOPES.map(function(x){return '<option>'+esc(x)+'</option>'}).join('')+'</select></div>'+
+    '<div><label class="field-label">链接有效期</label><input class="field" id="aExpiry" type="date"></div>'+
+    '<div><label class="field-label">链接负责人</label><input class="field" id="aOwner" placeholder="姓名 / 邮箱"></div>'+
+    '<div class="full"><label class="field-label">仓库文件地址（可选 · 试点保留；不填则只走钉钉链接）</label><input class="field" id="aUrl" placeholder="assets/… 或 https://…"></div>'+
+    '<div class="full"><label class="field-label">或直传小文件（≤ 1 MB；仅用于试点，正式资料请放钉钉）</label><input class="field" type="file" id="aFile" onchange="onPickFile()"></div>'+
     '<div><label class="field-label">来源地址（可选）</label><input class="field" id="aSource" placeholder="https://…"></div>'+
     '<div><label class="field-label">来源等级（可选）</label><select class="field" id="aLevel"><option>未分级</option><option>P1 官方</option><option>P2 权威</option><option>P3 行业</option><option>P4 待核</option></select></div>'+
     '<div><label class="field-label">采集日期</label><input class="field" id="aDate" type="date" value="'+todayStr()+'"></div>'+
@@ -467,28 +523,179 @@ function onPickFile(){
 }
 function submitAdd(){
   if(S.busy)return;
-  var title=$('aTitle').value.trim(),url=$('aUrl').value.trim(),f=$('aFile').files[0];
+  var title=$('aTitle').value.trim(),url=$('aUrl').value.trim(),f=$('aFile').files[0],ding=$('aDingUrl').value.trim();
   if(!title){setNotice('addNotice','请填写资料名称',false);return}
-  if(!url&&!f){setNotice('addNotice','请填写文件地址或选择本地文件',false);return}
+  if(!ding&&!url&&!f){setNotice('addNotice','请填写钉钉分享链接，或填写仓库文件地址 / 选择本地文件',false);return}
+  if(ding&&!/^https?:\/\//i.test(safeUrl(ding))){setNotice('addNotice','钉钉分享链接必须是 https:// 开头的完整地址',false);return}
   if(!pat()){setNotice('addNotice','请先在「连接 GitHub」保存令牌；或到「清单管理」导出 JSON 手动提交。',false);return}
   S.busy=true;$('addBtn').disabled=true;setNotice('addNotice','正在提交…',true);
   var step=f?uploadAsset(f):Promise.resolve(null);
   step.then(function(uploaded){
     var finalUrl=uploaded||url;
-    if(!safeUrl(finalUrl))throw new Error('文件地址不合法（只允许 http(s) 链接或仓库相对路径，且不能含路径穿越）');
+    if(finalUrl&&!safeUrl(finalUrl))throw new Error('文件地址不合法（只允许 http(s) 链接或仓库相对路径，且不能含路径穿越）');
     var sec=$('aSection').value,cat=$('aCat').value;
     if(catsFor(sec).indexOf(cat)<0)throw new Error('分类不属于该板块，请重新选择');
     var r={id:nextId(),title:title,section:sec,category:cat,
-      type:$('aType').value,url:finalUrl,fileName:$('aFileName').value.trim()||finalUrl.split('/').pop(),
+      type:$('aType').value,url:finalUrl,fileName:$('aFileName').value.trim()||(finalUrl?finalUrl.split('/').pop():''),
+      dingUrl:ding,dingPath:$('aDingPath').value.trim(),shareScope:$('aScope').value,
+      linkExpiry:$('aExpiry').value||'',linkOwner:$('aOwner').value.trim(),
+      lastChecked:ding?todayStr():'',linkStatus:'',storage:ding?'dingtalk':(finalUrl?'github':'external'),
       source:$('aSource').value.trim(),level:$('aLevel').value,date:$('aDate').value||todayStr(),
       description:$('aDesc').value.trim(),size:f?f.size:0,tags:[]};
     var items=[r].concat(S.items);
     return commitData(items,'docs: 上架资料 '+r.id+' '+r.title).then(function(){S.items=items;renderAdd();setNotice('addNotice','已提交 '+r.id+'。GitHub Pages 约 1–2 分钟后全网可见，可回目录点「↻ 刷新清单」。',true);toast('上架成功：'+r.title)});
   }).catch(function(e){setNotice('addNotice','提交失败：'+(e.message||'未知错误'),false)}).then(function(){S.busy=false;var b=$('addBtn');if(b)b.disabled=false});
 }
+/* ============ 钉钉链接登记与巡检（V1.3） ============ */
+function renderDing(){
+  var care=S.items.filter(linkNeedsCare).length;
+  $('adminBody').innerHTML='<div class="section-title">钉钉链接登记与巡检</div>'+
+    '<div class="hint">文件本体放在钉钉云盘，本页只保存「分享链接 + 元数据」。在钉钉里对<b>普通上传的文件</b>点「… → 获取分享链接 / 外链分享」，设置为<b>公开（无需密码）+ 允许下载</b>并选定有效期，再把链接登记到对应条目。<br>钉钉外链有有效期，过期后本页不会自动感知；请定期点「标记已校验」更新日期，失效的要换新链接。官方说明：外链功能需认证企业，在线文档/表格不支持链接分享，开启保密模式的全员文件夹不能外链。</div>'+
+    '<div class="hint">当前 '+S.items.length+' 条 · <b>'+care+'</b> 条需要关注（未配置 / 待校验 / 即将失效 / 已失效）。所有写操作需要已保存的 GitHub 令牌，由 GitHub 服务端校验。</div>'+
+    '<div class="actions" style="margin:10px 0"><button class="secondary" onclick="exportLinkTemplate()">↓ 导出链接登记 CSV</button><button class="secondary" onclick="loadData(false)">↻ 重新读取清单</button></div>'+
+    '<div class="section-title">批量粘贴登记</div>'+
+    '<div class="hint">支持两种粘贴方式：<b>① 直接粘贴 CSV 模板</b>（含表头行，表头需含「模式 / 板块 / 分类 / 标题 / 钉钉分享链接」等列名；<code>模式=NEW</code> 会新建条目）。<b>② 无表头逐行更新</b>：<span class="codebox">资料ID　钉钉链接　有效期　分享范围　负责人</span>，优先用 Tab 分隔。<br>有效期格式 YYYY-MM-DD，可留空表示长期；新建条目时「钉钉分享链接」必填。批量导入会跳过重复标题，并校验板块与分类是否合法。</div>'+
+    '<textarea class="field" id="dingBulk" rows="5" placeholder="WX-2008	https://…	2027-03-11	公开链接（无需登录）	张三"></textarea>'+
+    '<div class="actions" style="margin:9px 0"><button onclick="applyBulkDing()">批量更新链接</button></div><div id="dingNotice" class="hint"></div>'+
+    '<div class="section-title">逐条维护</div>'+
+    '<div style="margin-top:8px">'+S.items.map(function(r,i){
+      return '<div style="border:1px solid var(--line);border-radius:10px;padding:11px;margin-bottom:9px">'+
+        '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><b>'+esc(r.id)+' · '+esc(r.title)+'</b>'+linkPill(r)+'</div>'+
+        '<div class="hint" style="margin:5px 0 8px">'+esc(r.section)+' / '+esc(r.category)+'</div>'+
+        '<div class="formgrid">'+
+        '<div class="full"><input class="field" id="dUrl'+i+'" placeholder="钉钉分享链接 https://…" value="'+esc(r.dingUrl||'')+'"></div>'+
+        '<div><input class="field" id="dPath'+i+'" placeholder="钉钉云盘路径（备注）" value="'+esc(r.dingPath||'')+'"></div>'+
+        '<div><input class="field" id="dExp'+i+'" type="date" value="'+esc(r.linkExpiry||'')+'"></div>'+
+        '<div><select class="field" id="dScope'+i+'">'+DING_SCOPES.map(function(x){return '<option'+(x===(r.shareScope||'待确认')?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></div>'+
+        '<div><input class="field" id="dOwner'+i+'" placeholder="链接负责人" value="'+esc(r.linkOwner||'')+'"></div>'+
+        '</div><div class="actions" style="margin-top:8px"><button class="mini" onclick="saveDingItem('+i+')">保存本条</button>'+
+        '<button class="secondary mini" onclick="markChecked('+i+')">标记已校验</button>'+
+        '<button class="danger mini" onclick="markDead('+i+')">标记链接已失效</button></div></div>';
+    }).join('')+'</div>';
+}
+function dingWrite(items,msg){
+  if(!pat()){setNotice('dingNotice','请先在「连接 GitHub」保存令牌',false);return Promise.resolve(false)}
+  return commitData(items,msg).then(function(){S.items=items;return true})
+    .catch(function(e){setNotice('dingNotice','提交失败：'+(e.message||'未知错误'),false);return false});
+}
+function readDingInputs(i){
+  var r=S.items[i];if(!r)return null;
+  r.dingUrl=String($('dUrl'+i).value||'').trim();
+  r.dingPath=String($('dPath'+i).value||'').trim();
+  r.linkExpiry=String($('dExp'+i).value||'').trim();
+  r.shareScope=$('dScope'+i).value;
+  r.linkOwner=String($('dOwner'+i).value||'').trim();
+  r.storage=r.dingUrl?'dingtalk':(r.url?'github':'external');
+  return r;
+}
+function validDing(u){return !!u&&/^https?:\/\//i.test(safeUrl(u))}
+function saveDingItem(i){
+  var r=readDingInputs(i);if(!r)return;
+  if(r.dingUrl&&!validDing(r.dingUrl)){setNotice('dingNotice','钉钉链接必须是 https:// 开头的完整地址',false);return}
+  r.lastChecked=r.dingUrl?todayStr():'';
+  if(r.dingUrl)r.linkStatus='';
+  dingWrite(S.items.slice(),'docs: 更新钉钉链接 '+r.id).then(function(ok){
+    if(ok){renderDing();setNotice('dingNotice','已保存 '+r.id+'，约 1–2 分钟后全网生效。',true);renderNav()}
+  });
+}
+function markChecked(i){
+  var r=readDingInputs(i);if(!r)return;
+  if(!validDing(r.dingUrl)){setNotice('dingNotice','请先填写有效的钉钉链接再标记校验',false);return}
+  r.lastChecked=todayStr();r.linkStatus='';
+  dingWrite(S.items.slice(),'docs: 校验钉钉链接 '+r.id).then(function(ok){
+    if(ok){renderDing();setNotice('dingNotice',r.id+' 已标记校验日期 '+todayStr(),true)}
+  });
+}
+function markDead(i){
+  var r=readDingInputs(i);if(!r)return;
+  r.linkStatus='已失效';
+  dingWrite(S.items.slice(),'docs: 标记钉钉链接失效 '+r.id).then(function(ok){
+    if(ok){renderDing();setNotice('dingNotice',r.id+' 已标记为失效，请尽快换新链接。',true)}
+  });
+}
+function splitLine(line){
+  var sep=line.indexOf('\t')>=0?'\t':',',out=[],cur='',q=false;
+  for(var i=0;i<line.length;i++){
+    var c=line.charAt(i);
+    if(q){if(c==='"'){if(line.charAt(i+1)==='"'){cur+='"';i++}else q=false}else cur+=c}
+    else if(c==='"')q=true;
+    else if(c===sep){out.push(cur);cur=''}
+    else cur+=c;
+  }
+  out.push(cur);
+  return out.map(function(x){return String(x).trim()});
+}
+function applyBulkDing(){
+  var lines=String($('dingBulk').value||'').split(/\r?\n/).filter(function(l){return l.trim()});
+  if(lines.length&&lines[0].charAt(0)==='\ufeff')lines[0]=lines[0].slice(1);
+  if(!lines.length){setNotice('dingNotice','没有可解析的行',false);return}
+  var head=null;
+  if(/模式|钉钉分享链接|资料ID/.test(lines[0])){head=splitLine(lines[0]);lines=lines.slice(1)}
+  function col(p,name){if(!head)return '';var i=head.indexOf(name);return i>=0?String(p[i]||'').trim():''}
+  var by={};S.items.forEach(function(r){by[String(r.id)]=r});
+  var items=S.items.slice(),n=0,made=0,bad=[];
+  lines.forEach(function(line,li){
+    var p=splitLine(line),tag='第'+(li+(head?2:1))+'行';
+    if(head){
+      var mode=String(col(p,'模式')||'').toUpperCase(),id=col(p,'资料ID');
+      if(mode==='NEW'){
+        var sec=col(p,'板块')||'暖通资料',cat=col(p,'分类'),title=col(p,'标题'),
+            fn=col(p,'原文件名')||'',url=col(p,'钉钉分享链接'),
+            path=col(p,'钉钉路径')||col(p,'原始相对路径')||'',
+            exp=col(p,'链接有效期'),scope=col(p,'分享范围')||'待确认',owner=col(p,'负责人');
+        if(!title||!url){bad.push(tag+':NEW 缺标题或链接');return}
+        if(!validDing(url)){bad.push(tag+':链接不合法');return}
+        if(SECTIONS.indexOf(sec)<0){bad.push(tag+':板块无效');return}
+        if(catsFor(sec).indexOf(cat)<0){bad.push(tag+':分类不属于该板块');return}
+        if(items.some(function(x){return x.title===title&&x.section===sec&&x.category===cat})){bad.push(tag+':标题重复，已跳过');return}
+        items.push({id:'WX-D'+Date.now().toString().slice(-6)+String(li+1).padStart(3,'0'),
+          title:title,section:sec,category:cat,type:/\.(mp4|mov|webm|m4v)$/i.test(fn)?'video':'file',
+          url:'',fileName:fn,storage:'dingtalk',dingUrl:url,dingPath:path,shareScope:scope,
+          linkExpiry:exp,linkOwner:owner,lastChecked:todayStr(),linkStatus:'',
+          source:'',level:'未分级',date:todayStr(),description:'从钉钉链接登记模板导入 · 钉钉路径：'+path,
+          size:0,tags:['钉钉']});
+        made++;n++;return;
+      }
+      if(id){
+        var r=by[id];if(!r){bad.push(tag+':无此资料ID '+id);return}
+        var u=col(p,'钉钉分享链接');
+        if(u){if(!validDing(u)){bad.push(tag+':链接不合法');return}r.dingUrl=u;r.storage='dingtalk'}
+        if(col(p,'分享范围'))r.shareScope=col(p,'分享范围');
+        if(col(p,'链接有效期'))r.linkExpiry=col(p,'链接有效期');
+        if(col(p,'负责人'))r.linkOwner=col(p,'负责人');
+        if(col(p,'钉钉路径'))r.dingPath=col(p,'钉钉路径');
+        r.lastChecked=todayStr();r.linkStatus='';
+        n++;return;
+      }
+      bad.push(tag+':模式既非 NEW 也没有资料ID');return;
+    }
+    var pid=p[0],pu=p[1]||'',pr=by[pid];
+    if(!pr){bad.push(pid+':无此编号');return}
+    if(pu){if(!validDing(pu)){bad.push(pid+':链接不合法');return}pr.dingUrl=pu;pr.storage='dingtalk'}
+    if(p[2])pr.linkExpiry=p[2];
+    if(p[3])pr.shareScope=p[3];
+    if(p[4])pr.linkOwner=p[4];
+    pr.lastChecked=todayStr();pr.linkStatus='';
+    n++;
+  });
+  if(!n){setNotice('dingNotice','没有成功处理的条目：'+bad.slice(0,6).join('；'),false);return}
+  dingWrite(items,'docs: 批量登记钉钉链接 '+n+' 条（新建 '+made+'）').then(function(ok){
+    if(ok){var extra=bad.length?'；跳过 '+bad.length+' 行（'+bad.slice(0,3).join('；')+'）':'';
+      renderDing();setNotice('dingNotice','已处理 '+n+' 条，其中新建 '+made+' 条'+extra,true);renderNav()}
+  });
+}
+function exportLinkTemplate(){
+  var head=['资料ID','板块','分类','标题','原文件名','钉钉分享链接','钉钉路径','分享范围','链接有效期','负责人','最后校验','链接状态'];
+  var rows=S.items.map(function(r){return [r.id,r.section,r.category,r.title,r.fileName||'',r.dingUrl||'',r.dingPath||'',r.shareScope||'',r.linkExpiry||'',r.linkOwner||'',r.lastChecked||'',linkState(r)]});
+  var csv=[head].concat(rows).map(function(a){return a.map(function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
+  var u=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
+  a.href=u;a.download='钉钉链接登记模板.csv';a.click();setTimeout(function(){URL.revokeObjectURL(u)},3000);
+  toast('已导出 CSV，填好钉钉链接后可批量粘贴回来');
+}
+
 function renderScan(){
   $('adminBody').innerHTML='<div class="section-title">扫描仓库 '+esc(CFG.assetDir)+'/ 目录</div>'+
-    '<div class="hint">适合先在 GitHub 网页端拖拽上传文件/视频，再回到这里一键登记到清单。<b>支持任意层子目录与中文 / 空格 / 特殊字符文件名</b>；扫描读取公开仓库内容，不需要令牌（匿名接口有速率限制）。</div>'+
+    '<div class="hint"><b>V1.3 起文件主要存放在钉钉云盘，此页仅用于维护历史试点文件。</b>　适合先在 GitHub 网页端拖拽上传文件/视频，再回到这里一键登记到清单。<b>支持任意层子目录与中文 / 空格 / 特殊字符文件名</b>；扫描读取公开仓库内容，不需要令牌（匿名接口有速率限制）。</div>'+
     '<div class="hint">登记归属板块：<b>'+esc(S.activeNav)+'</b>（可返回目录切换板块）；请在每行选择该板块下的分类后再「加入清单」。</div>'+
     '<div class="actions" style="margin:10px 0"><button onclick="scanAssets()" id="scanBtn">↻ 扫描仓库文件</button><a class="dlbtn secondary" href="'+UPLOAD_URL+'" target="_blank" rel="noopener">↗ 去 GitHub 上传文件</a></div>'+
     '<div id="scanNotice" class="hint"></div><div id="scanList"></div>';
@@ -539,7 +746,7 @@ function addScanned(i){
 function renderData(){
   $('adminBody').innerHTML='<div class="section-title">清单导出与条目维护</div>'+
     '<div class="hint">清单文件：<span class="codebox">'+esc(CFG.dataPath)+'</span>　当前 '+S.items.length+' 条 · 更新于 '+esc(S.updatedAt||'未知')+'</div>'+
-    '<div class="actions" style="margin:10px 0"><button class="secondary" onclick="exportData()">↓ 导出清单 JSON</button><button class="secondary" onclick="loadData(false)">↻ 重新读取线上清单</button></div>'+
+    '<div class="actions" style="margin:10px 0"><button class="secondary" onclick="exportData()">↓ 导出清单 JSON</button><button class="secondary" onclick="exportLinkTemplate()">↓ 导出钉钉链接登记 CSV</button><button class="secondary" onclick="loadData(false)">↻ 重新读取线上清单</button></div>'+
     '<div class="section-title">删除条目</div><div class="hint">删除只移除清单记录，不会删除仓库里的原文件；删除后需等待 Pages 重新构建。</div>'+
     '<div style="margin-top:8px">'+S.items.map(function(r){return '<div class="fileline"><span class="grow">'+esc(r.id)+' · '+esc(r.title)+'</span><button class="danger mini" onclick="delItem(\''+esc(r.id)+'\')">删除</button></div>'}).join('')+'</div>'+
     '<div id="dataNotice" class="hint" style="margin-top:8px"></div>';
