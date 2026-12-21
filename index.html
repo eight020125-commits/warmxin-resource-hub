@@ -362,7 +362,7 @@ td input[type=checkbox]{width:16px;height:16px;accent-color:var(--brand)}
   </div>
   <label class="globalsearch"><svg class="ico-svg"><use href="#i-search"></use></svg><input id="globalSearch" placeholder="搜索型号、卖点、资料…" autocomplete="off" oninput="onGlobalSearch(this.value)"><span class="kbd">Ctrl K</span></label>
   <div class="topbar-actions">
-    <span class="version">V2.0 · iGarden</span>
+    <span class="version">V2.1 · iGarden</span>
     <span class="rolebadge" id="visitorBadge">访客 · 可查询下载</span>
     <button class="btn-edit" onclick="toggleAdmin()" id="adminBtn" style="display:none"><svg class="ico-svg"><use href="#i-edit"></use></svg><span>管理员验证</span></button>
     <button class="btn-more" onclick="toggleInfo()" title="平台说明"><svg class="ico-svg"><use href="#i-more"></use></svg></button>
@@ -672,8 +672,7 @@ function renderNav(){
     var c=S.items.filter(function(r){return r.section===n}).length;
     return '<button class="nav '+((S.activeNav===n&&S.view==='library')?'active':'')+'" onclick="goNav('+i+')"><span class="ico">'+ico(tabIcons[i])+'</span>'+esc(n)+' <span class="inline-note">'+c+'</span></button>';
   }).join('');
-  var lib='<button class="nav" onclick="goLibrary()"><span class="ico">'+ico('i-folder')+'</span>产品资料库</button>';
-  $('navList').innerHTML=home+list+lib+'<span class="tab-spacer"></span><span class="tab-note">按产品系列查看卖点、物料分类与下载入口</span>';
+  $('navList').innerHTML=home+list+'<span class="tab-spacer"></span><span class="tab-note">按产品系列查看卖点、物料分类与下载入口</span>';
   $('sideCount').textContent='共 '+S.items.length+' 条资料 · '+SECTIONS.length+' 个板块 · 钉钉链接 '+S.items.filter(isDing).length+' 条'+(S.updatedAt?' · 更新于 '+S.updatedAt:'');
 }
 function resourceRows(list){
@@ -694,9 +693,10 @@ function resourceRows(list){
 }
 function renderLibrary(){
   var list=filtered(),cats=['全部'].concat(catsFor(S.activeNav));
-  var downloads=S.items.filter(isDing).length;
-  var videos=S.items.filter(isVideo).length;
-  var care=S.items.filter(linkNeedsCare).length;
+  /* V2.1：板块详情页的三项统计改用当前板块口径，不使用全站总数 */
+  var downloads=scopeItems().filter(isDing).length;
+  var videos=scopeItems().filter(isVideo).length;
+  var care=scopeItems().filter(linkNeedsCare).length;
   var inSec=S.items.filter(function(r){return r.section===S.activeNav});
   var orgCount=inSec.filter(function(r){return r.shareScope==='仅组织内'}).length;
   var pubCount=inSec.length-orgCount;
@@ -718,7 +718,7 @@ function renderLibrary(){
       '<span class="sh-chip">'+inSec.filter(isVideo).length+' 段视频</span>'+
       '<span class="sh-chip">'+catsFor(S.activeNav).length+' 类资料</span>'+
       '<span class="sh-chip">钉钉云盘存储</span></div></div></section>'+
-    '<div class="stats"><div class="stat"><span>资料总数</span><b>'+S.items.length+'</b></div>'+
+    '<div class="stats"><div class="stat"><span>资料总数</span><b>'+inSec.length+'</b></div>'+
     '<div class="stat green"><span>钉钉下载链接</span><b>'+downloads+'</b></div>'+
     '<div class="stat alt"><span>视频资料</span><b>'+videos+'</b></div>'+
     '<div class="stat warn"><span>检索结果</span><b id="statResult">'+list.length+'</b></div></div>'+
@@ -727,7 +727,7 @@ function renderLibrary(){
     '<div class="cat-grid">'+catCards+'</div>'+
     '<details class="info-fold" id="platformInfo"><summary>'+ico('i-info')+'资料说明与权限提示（钉钉存储、匿名访问实测、分享范围）</summary><div class="fold-body">'+
     '<div class="banner"><b>钉钉链接目录</b>　文件与视频存放在<b>钉钉云盘</b>，本页只提供<b>检索与信息更新</b>，钉钉链接条目不把文件本体放在 GitHub。搜索到资料后点「↗ 前往钉钉下载」，跳转到该资料的钉钉分享链接，在钉钉页面预览或下载。<br>链接能否打开、是否需要登录或提取码、是否在海外可访问，均由<b>钉钉侧的分享权限</b>决定；本页为<b>只读访客目录</b>：任何访客都无法上架、修改或删除资料；资料变更只由经授权的管理员完成。<br><b>匿名访问实测提醒</b>　当前链接在未登录状态下会先跳到<b>钉钉登录页</b>；没有钉钉账号或不在分享范围内的访客可能无法直接下载。请确认钉钉侧已设为「公开链接 + 允许下载」，必要时改用钉盘<b>普通上传文件</b>生成的外链地址。<br><b>分享范围标记</b>　本板块共 <b>'+inSec.length+'</b> 条：其中 <b>'+orgCount+'</b> 条（客户返图 / 产品ID图）登记为「仅组织内」，列表带紫色标签，需要组织内钉钉账号；其余 <b>'+pubCount+'</b> 条登记为「公开链接」。这只是清单登记信息，<b>不改变钉钉侧的真实权限</b>。<br>搜索与筛选只在左侧当前板块内生效，跨板块查找请先切换导航。</div>'+
-    '<div class="banner warn"><b>链接有效期与巡检</b>　钉钉外链可设 7 / 31 / 90 天等有效期，过期即变死链；静态页面<b>无法自动检测钉钉侧状态</b>，需要授权管理员定期校验并更新。当前有 <b>'+care+'</b> 条待补链接 / 待校验 / 即将失效 / 已失效，其中「待校验」只表示<b>登记表未提供校验记录</b>，不代表链接已失效。<br>本批链接由钉钉链接登记模板导入，模板未填写有效期、负责人与最后校验日期，故统一显示「钉钉 待校验」；请授权管理员在钉钉侧实测后逐条校验。<br><b>权限换手提醒：</b>公开链接一旦被转发，任何拿到链接的人都能打开，本页无法按客户分级、也无法回收或记录下载。</div>'+
+    '<div class="banner warn"><b>链接有效期与巡检</b>　钉钉外链可设 7 / 31 / 90 天等有效期，过期即变死链；静态页面<b>无法自动检测钉钉侧状态</b>，需要授权管理员定期校验并更新。本板块当前有 <b>'+care+'</b> 条待补链接 / 待校验 / 即将失效 / 已失效，其中「待校验」只表示<b>登记表未提供校验记录</b>，不代表链接已失效。<br>本批链接由钉钉链接登记模板导入，模板未填写有效期、负责人与最后校验日期，故统一显示「钉钉 待校验」；请授权管理员在钉钉侧实测后逐条校验。<br><b>权限换手提醒：</b>公开链接一旦被转发，任何拿到链接的人都能打开，本页无法按客户分级、也无法回收或记录下载。</div>'+
     (S.loadError?'<div class="banner warn"><b>清单读取失败：</b>'+esc(S.loadError)+'　<button class="secondary mini" onclick="loadData(false)">重试</button>　若是用本地文件方式打开，请改用 GitHub Pages 网址访问。</div>':'')+
     (S.items.some(function(r){return r.demo})?'<div class="banner warn"><b>当前含演示条目</b>　标记为「示例」的资料仅用于展示下载与播放效果，请联系资料管理员替换；暂未上传资料的分类点开显示为空属正常现象。</div>':'')+
     '</div></details>'+
