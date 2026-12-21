@@ -362,7 +362,7 @@ td input[type=checkbox]{width:16px;height:16px;accent-color:var(--brand)}
   </div>
   <label class="globalsearch"><svg class="ico-svg"><use href="#i-search"></use></svg><input id="globalSearch" placeholder="搜索型号、卖点、资料…" autocomplete="off" oninput="onGlobalSearch(this.value)"><span class="kbd">Ctrl K</span></label>
   <div class="topbar-actions">
-    <span class="version">V2.1 · iGarden</span>
+    <span class="version">V2.2 · iGarden</span>
     <span class="rolebadge" id="visitorBadge">访客 · 可查询下载</span>
     <button class="btn-edit" onclick="toggleAdmin()" id="adminBtn" style="display:none"><svg class="ico-svg"><use href="#i-edit"></use></svg><span>管理员验证</span></button>
     <button class="btn-more" onclick="toggleInfo()" title="平台说明"><svg class="ico-svg"><use href="#i-more"></use></svg></button>
@@ -400,7 +400,7 @@ var VISUALS={
 var SERIES=[
   {key:'暖通资料',name:'暖通系列',en:'HVAC & POOL HEATING',badge:'暖通热泵',icon:'i-heat',
    img:'assets/images/series-hvac.jpg',
-   desc:'暖通与泳池热泵相关的客户返图、折页物料、宣传视频与产品识别素材，按 8 类物料统一归档。'},
+   desc:'暖通与住宅供暖相关的客户返图、折页物料、宣传视频与产品识别素材，按 8 类物料统一归档。'},
   {key:'新能源资料',name:'新能源系列',en:'NEW ENERGY SOLUTIONS',badge:'新能源',icon:'i-sun',
    img:'assets/images/series-energy.jpg',
    desc:'新能源产品线的推广物料与应用场景素材，涵盖宣传视频、产品ID图、客户实拍与场景图。'},
@@ -629,7 +629,7 @@ function renderHome(){
       (top&&top.n?'<span class="stag">'+esc(top.c)+'</span>':'')+'</div></div></button>';
   }).join('');
   $('main').innerHTML=
-    '<section class="hero"><img class="hero-img" src="'+esc(VISUALS.hero)+'" alt="高端住宅泳池应用场景示意">'+
+    '<section class="hero"><img class="hero-img" src="'+esc(VISUALS.hero)+'" alt="高端住宅应用场景示意">'+
       '<div class="hero-mask"></div><div class="hero-in">'+
       '<div class="hero-eyebrow">iGarden · Product Marketing Hub</div>'+
       '<h1>iGarden 产品营销资料中心</h1>'+
@@ -644,12 +644,12 @@ function renderHome(){
       '<div class="sec-note">按产品系列查看营销资料、分类与下载入口</div></div>'+
     '<div class="series-grid">'+cards+'</div>'+
     '<div class="sec-head"><div><div class="sec-kicker">Application Scenes</div><h2>产品应用场景</h2></div>'+
-      '<div class="sec-note">高端住宅 · 泳池 · 户外生活</div></div>'+
+      '<div class="sec-note">冬季住宅 · 供暖应用 · 户外生活</div></div>'+
     '<div class="scene-grid">'+
-      '<div class="scene-card"><img src="'+esc(VISUALS.sceneInstall)+'" alt="产品安装与使用场景示意" loading="lazy"><div class="scene-mask"></div>'+
-        '<div class="scene-cap"><b>实际安装与使用场景</b><span>设备与建筑、泳池环境的一体化呈现</span></div></div>'+
-      '<div class="scene-card"><img src="'+esc(VISUALS.sceneLifestyle)+'" alt="高端住宅生活方式场景示意" loading="lazy"><div class="scene-mask"></div>'+
-        '<div class="scene-cap"><b>高端住宅与户外生活</b><span>品牌质感与生活方式视觉</span></div></div>'+
+      '<div class="scene-card"><img src="'+esc(VISUALS.sceneInstall)+'" alt="冬季雪天住宅供暖设备安装场景示意" loading="lazy"><div class="scene-mask"></div>'+
+        '<div class="scene-cap"><b>实际安装与使用场景</b><span>冬季雪天住宅供暖设备的实际应用环境</span></div></div>'+
+      '<div class="scene-card"><img src="'+esc(VISUALS.sceneLifestyle)+'" alt="冬季雪天住宅户外生活场景示意" loading="lazy"><div class="scene-mask"></div>'+
+        '<div class="scene-cap"><b>高端住宅与户外生活</b><span>冬季雪景中的住宅生活方式视觉</span></div></div>'+
     '</div>'+
     '<div class="metrics">'+
       '<div class="metric"><div class="metric-ico">'+ico('i-folder')+'</div><div><b>'+n+'</b><span>营销资料总数</span></div></div>'+
@@ -741,8 +741,8 @@ function renderLibrary(){
     '<div class="hint">当前结果：<b id="hintResult">'+list.length+'</b> 项 · 清单更新时间：'+esc(S.updatedAt||'未知')+'</div>'+
     '<div id="resourceList">'+resourceRows(list)+'</div></section>'+
     '<div class="sec-head" style="margin-top:24px"><div><div class="sec-kicker">Related Scenes</div><h2>相关应用场景</h2></div><div class="sec-note">临时示意素材，可替换为官方图片</div></div>'+
-    '<div class="scene-grid"><div class="scene-card" style="min-height:190px"><img src="'+esc(VISUALS.sceneInstall)+'" alt="产品安装应用场景示意" loading="lazy"><div class="scene-mask"></div><div class="scene-cap"><b>安装与使用</b><span>产品实际应用环境</span></div></div>'+
-    '<div class="scene-card" style="min-height:190px"><img src="'+esc(VISUALS.sceneLifestyle)+'" alt="高端住宅场景示意" loading="lazy"><div class="scene-mask"></div><div class="scene-cap"><b>高端住宅与户外生活</b><span>品牌视觉氛围</span></div></div></div>';
+    '<div class="scene-grid"><div class="scene-card" style="min-height:190px"><img src="'+esc(VISUALS.sceneInstall)+'" alt="冬季雪天住宅供暖设备安装场景示意" loading="lazy"><div class="scene-mask"></div><div class="scene-cap"><b>冬季住宅供暖</b><span>雪天住宅的实际应用环境</span></div></div>'+
+    '<div class="scene-card" style="min-height:190px"><img src="'+esc(VISUALS.sceneLifestyle)+'" alt="冬季雪天住宅场景示意" loading="lazy"><div class="scene-mask"></div><div class="scene-cap"><b>高端住宅与户外生活</b><span>冬季雪景与品牌视觉氛围</span></div></div></div>';
 }
 /* ============ 详情弹窗 ============ */
 function closeModal(){$('modal').classList.remove('show')}
