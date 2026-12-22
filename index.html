@@ -384,8 +384,8 @@ var API='https://api.github.com/repos/'+CFG.owner+'/'+CFG.repo;
 var PAT_KEY='warmxin_hub_pat_v1';
 /* 一级板块：仅三个业务板块，不设「全部资料」入口 */
 var SECTIONS=['暖通资料','新能源资料','市场研究'];
-/* 板块 → 分类：资料类板块共用 8 类物料，市场研究按行业分 2 类 */
-var ASSET_CATS=['客户返图','卖点图','联动场景图','折页物料','宣传视频','海报图','场景图','产品ID图'];
+/* 板块 → 分类：资料类板块共用 7 类物料，市场研究按行业分 2 类 */
+var ASSET_CATS=['卖点图','联动场景图','折页物料','宣传视频','海报图','场景图','产品ID图'];
 var RESEARCH_CATS=['暖通','新能源'];
 var CATS_BY_SECTION={'暖通资料':ASSET_CATS,'新能源资料':ASSET_CATS,'市场研究':RESEARCH_CATS};
 function catsFor(n){return CATS_BY_SECTION[n]||ASSET_CATS}
@@ -400,15 +400,15 @@ var VISUALS={
 var SERIES=[
   {key:'暖通资料',name:'暖通系列',en:'HVAC & POOL HEATING',badge:'暖通热泵',icon:'i-heat',
    img:'assets/images/series-hvac.jpg',
-   desc:'暖通与住宅供暖相关的客户返图、折页物料、宣传视频与产品识别素材，按 8 类物料统一归档。'},
+   desc:'暖通与住宅供暖相关的卖点图、折页物料、宣传视频与产品识别素材，按 7 类物料统一归档。'},
   {key:'新能源资料',name:'新能源系列',en:'NEW ENERGY SOLUTIONS',badge:'新能源',icon:'i-sun',
    img:'assets/images/series-energy.jpg',
-   desc:'新能源产品线的推广物料与应用场景素材，涵盖宣传视频、产品ID图、客户实拍与场景图。'},
+   desc:'新能源产品线的推广物料与应用场景素材，涵盖宣传视频、折页物料、场景图与产品ID图。'},
   {key:'市场研究',name:'市场洞察',en:'MARKET INSIGHT',badge:'市场研究',icon:'i-chart',
    img:'assets/images/series-insight.jpg',
    desc:'按暖通与新能源两个方向整理的市场研究资料，供渠道拓展与营销团队检索查阅。'}
 ];
-var CAT_ICON={'客户返图':'i-image','卖点图':'i-tag','联动场景图':'i-layers','折页物料':'i-doc',
+var CAT_ICON={'卖点图':'i-tag','联动场景图':'i-layers','折页物料':'i-doc',
   '宣传视频':'i-video','海报图':'i-image','场景图':'i-grid','产品ID图':'i-layers',
   '暖通':'i-heat','新能源':'i-sun'};
 function ico(n,cls){
@@ -726,7 +726,7 @@ function renderLibrary(){
       '<div class="sec-note">分类沿用原有业务逻辑，点击卡片直接筛选</div></div>'+
     '<div class="cat-grid">'+catCards+'</div>'+
     '<details class="info-fold" id="platformInfo"><summary>'+ico('i-info')+'资料说明与权限提示（钉钉存储、匿名访问实测、分享范围）</summary><div class="fold-body">'+
-    '<div class="banner"><b>钉钉链接目录</b>　文件与视频存放在<b>钉钉云盘</b>，本页只提供<b>检索与信息更新</b>，钉钉链接条目不把文件本体放在 GitHub。搜索到资料后点「↗ 前往钉钉下载」，跳转到该资料的钉钉分享链接，在钉钉页面预览或下载。<br>链接能否打开、是否需要登录或提取码、是否在海外可访问，均由<b>钉钉侧的分享权限</b>决定；本页为<b>只读访客目录</b>：任何访客都无法上架、修改或删除资料；资料变更只由经授权的管理员完成。<br><b>匿名访问实测提醒</b>　当前链接在未登录状态下会先跳到<b>钉钉登录页</b>；没有钉钉账号或不在分享范围内的访客可能无法直接下载。请确认钉钉侧已设为「公开链接 + 允许下载」，必要时改用钉盘<b>普通上传文件</b>生成的外链地址。<br><b>分享范围标记</b>　本板块共 <b>'+inSec.length+'</b> 条：其中 <b>'+orgCount+'</b> 条（客户返图 / 产品ID图）登记为「仅组织内」，列表带紫色标签，需要组织内钉钉账号；其余 <b>'+pubCount+'</b> 条登记为「公开链接」。这只是清单登记信息，<b>不改变钉钉侧的真实权限</b>。<br>搜索与筛选只在左侧当前板块内生效，跨板块查找请先切换导航。</div>'+
+    '<div class="banner"><b>钉钉链接目录</b>　文件与视频存放在<b>钉钉云盘</b>，本页只提供<b>检索与信息更新</b>，钉钉链接条目不把文件本体放在 GitHub。搜索到资料后点「↗ 前往钉钉下载」，跳转到该资料的钉钉分享链接，在钉钉页面预览或下载。<br>链接能否打开、是否需要登录或提取码、是否在海外可访问，均由<b>钉钉侧的分享权限</b>决定；本页为<b>只读访客目录</b>：任何访客都无法上架、修改或删除资料；资料变更只由经授权的管理员完成。<br><b>匿名访问实测提醒</b>　当前链接在未登录状态下会先跳到<b>钉钉登录页</b>；没有钉钉账号或不在分享范围内的访客可能无法直接下载。请确认钉钉侧已设为「公开链接 + 允许下载」，必要时改用钉盘<b>普通上传文件</b>生成的外链地址。<br><b>分享范围标记</b>　本板块共 <b>'+inSec.length+'</b> 条：其中 <b>'+orgCount+'</b> 条（产品ID图）登记为「仅组织内」，列表带紫色标签，需要组织内钉钉账号；其余 <b>'+pubCount+'</b> 条登记为「公开链接」。这只是清单登记信息，<b>不改变钉钉侧的真实权限</b>。<br>搜索与筛选只在左侧当前板块内生效，跨板块查找请先切换导航。</div>'+
     '<div class="banner warn"><b>链接有效期与巡检</b>　钉钉外链可设 7 / 31 / 90 天等有效期，过期即变死链；静态页面<b>无法自动检测钉钉侧状态</b>，需要授权管理员定期校验并更新。本板块当前有 <b>'+care+'</b> 条待补链接 / 待校验 / 即将失效 / 已失效，其中「待校验」只表示<b>登记表未提供校验记录</b>，不代表链接已失效。<br>本批链接由钉钉链接登记模板导入，模板未填写有效期、负责人与最后校验日期，故统一显示「钉钉 待校验」；请授权管理员在钉钉侧实测后逐条校验。<br><b>权限换手提醒：</b>公开链接一旦被转发，任何拿到链接的人都能打开，本页无法按客户分级、也无法回收或记录下载。</div>'+
     (S.loadError?'<div class="banner warn"><b>清单读取失败：</b>'+esc(S.loadError)+'　<button class="secondary mini" onclick="loadData(false)">重试</button>　若是用本地文件方式打开，请改用 GitHub Pages 网址访问。</div>':'')+
     (S.items.some(function(r){return r.demo})?'<div class="banner warn"><b>当前含演示条目</b>　标记为「示例」的资料仅用于展示下载与播放效果，请联系资料管理员替换；暂未上传资料的分类点开显示为空属正常现象。</div>':'')+
